@@ -106,7 +106,7 @@ ok('README, ARQUITECTURA, CLAUDE.md, la verificación de GitHub y correr_todas.j
 
 // ---------- 5. python3 en los documentos de este equipo (D1-05) ----------
 // Lista blanca: instrucciones que corren en Linux, donde «python3» es el nombre correcto.
-const LINUX = new Set(['05_documentacion/verificacion_automatica_github.md']);   // GitHub Actions corre en ubuntu-latest
+const LINUX = new Set(['05_documentacion/verificacion_automatica_github.md']);   // GitHub Actions corre en Ubuntu
 const py3 = buscar(/\bpython3\s+[\w./\\-]+\.py\b/, d => !LINUX.has(d));
 ok('ningún «python3 archivo.py» en los documentos de este equipo (en Windows es «python»)', py3.length === 0, py3.join(', '));
 

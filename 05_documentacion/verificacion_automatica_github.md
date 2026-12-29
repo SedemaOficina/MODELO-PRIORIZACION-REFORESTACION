@@ -19,6 +19,8 @@ Lo decidió Liber el 19 de octubre de 2026 (auditoría, A1-01). El archivo es `.
 
 Si falla en GitHub pero pasa en el equipo de trabajo, la diferencia suele ser algo que no está en el repositorio (un archivo en `.gitignore`) o de Linux (mayúsculas y minúsculas en los nombres de archivo).
 
+Si lo que falla es la instalación de WebKit («Playwright does not support webkit on…»), GitHub cambió el sistema de sus equipos. Por eso ese trabajo usa un sistema fijo, `ubuntu-24.04`, desde la versión 1.1.1. Cuando GitHub lo retire, hay que actualizar Playwright y subir el sistema en `verificar.yml`.
+
 ## Firefox, a mano
 
 Firefox no se prueba en GitHub (decisión de Liber del 23 de octubre de 2026). El Firefox de los equipos de GitHub no tiene WebGL 2, ni forzándolo (versión 1.47), y la herramienta lo necesita para abrir. En el equipo de trabajo Windows no deja abrir el Firefox de las pruebas.

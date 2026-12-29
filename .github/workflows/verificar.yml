@@ -36,8 +36,9 @@ jobs:
     # Safari (WebKit): el flujo principal fuera de Chromium (decisión de Liber del 21 oct 2026); un motor que no abre cuenta como falla.
     # Firefox no corre aquí (decisión de Liber del 23 oct 2026): en este equipo de GitHub no tiene WebGL 2 ni forzándolo y la herramienta
     # lo exige al abrir. Se revisa a mano: 05_documentacion/verificacion_automatica_github.md.
+    # Sistema fijo: «ubuntu-latest» pasó a Ubuntu 26.04 y Playwright 1.56 no instala ahí WebKit (v1.1.1). Al actualizar Playwright, revisar si ya se puede subir.
     name: WebKit (Safari)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
