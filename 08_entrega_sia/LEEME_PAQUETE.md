@@ -17,7 +17,7 @@ Para una entrega nueva, en el mismo clon: `git fetch origin --tags`, `git checko
 ## Lo que hay que saber
 
 - **GeoServer:** la herramienta **no usa GeoServer** y esta entrega no trae capas para publicar. Todos sus datos viajan dentro de `sitio/datos/`.
-- **Inventario de arbolado:** lo que trae `sitio/datos/inventario/` es un avance. Cuando llegue el inventario completo se reemplazarán esos archivos en una entrega nueva; para el SIA será solo volver a copiar `sitio/` (`documentos/INSTALACION.md`, «Actualización»).
+- **Inventario de arbolado:** `sitio/datos/inventario/` trae el del CIGA-UNAM (© 2026), corte: 1 de diciembre de 2026; sustituye al avance de septiembre de las entregas anteriores. Si llega otro corte, se reemplazarán esos archivos en una entrega nueva; para el SIA será solo volver a copiar `sitio/` (`documentos/INSTALACION.md`, «Actualización»).
 
 ## Contenido
 

@@ -2,7 +2,7 @@
 // muerto) de los tipos elegidos. Comprueba el archivo de tipos por frente contra un recálculo propio desde los puntos publicados, y que
 // cifras, «Dónde empezar», Excel, GeoJSON, KML y ficha digan lo mismo que un recálculo propio con cada combinación de tipos, solo y con
 // «Con banqueta»; que con el filtro apagado todo quede igual; la dirección (e=), «Reiniciar», Gobierno Central, el aviso del inventario
-// en curso, el celular de 390 px y la accesibilidad de las casillas.
+// y su corte, el celular de 390 px y la accesibilidad de las casillas.
 // Orden «más cepas vacantes» de «Dónde empezar» (mismo archivo, que desde la v1.23 trae cuántos puntos de cada tipo tiene cada frente):
 // colonias de Tláhuac y de la ciudad, también con «Con banqueta», y calles de una colonia = recálculo propio; número en cada renglón, ceros
 // al final, nota del corte solo con ese orden, carga diferida con aviso (la lista no se vacía), falla de la carga, Gobierno Central, archivo
@@ -75,8 +75,8 @@ function comparaFilas(filas, exp) { const malas = [];
   filas.forEach((r, k) => { const e = exp[k], t = L.norm(r.t);
     if (!e || !t.includes(L.norm(e.n)) || cepasDe(r.t) !== cepasTxt(e.cv, e.cvt) || !t.includes(`${L.kmTxt(e.kmp)} ${L.kmUn(e.kmp)} de frente prioritario`)) malas.push(`${k + 1}: «${r.t.slice(0, 90)}» vs ${e ? `${e.n} ${cepasTxt(e.cv, e.cvt)} ${L.kmTxt(e.kmp)}` : '—'}`); });
   return malas; }
-const NOTA_COL = `Cuenta solo lo inventariado hasta ${RES.corte} (inventario en curso): una colonia con 0 puede no estar inventariada todavía.`;
-const NOTA_CALLE = `Cuenta solo lo inventariado hasta ${RES.corte} (inventario en curso): una calle con 0 puede no estar inventariada todavía.`;
+const NOTA_COL = `Cuenta solo lo registrado en el inventario de arbolado (corte: ${RES.corte}): una colonia con 0 puede no tener cepas vacantes o no estar registrada.`;
+const NOTA_CALLE = `Cuenta solo lo registrado en el inventario de arbolado (corte: ${RES.corte}): una calle con 0 puede no tener cepas vacantes o no estar registrada.`;
 
 (async () => {
   // ---------- 1) datos: el archivo de tipos por frente ----------
@@ -125,7 +125,7 @@ const NOTA_CALLE = `Cuenta solo lo inventariado hasta ${RES.corte} (inventario e
     const bien = kpi(e, exp) && e.kpisTxt.includes(`solo frentes con ${lista(m)} (inventario de arbolado)`) && e.mapsum.includes(`· con ${lista(m)}`) && new URL(e.url).searchParams.get('e') === codigo(m) && (await casillas()).every((v, t) => v === !!(m & (1 << t)));
     if (!bien) malas.push(`${codigo(m)}: ${e.kpis[0] && e.kpis[0].v} vs ${L.kmTxt(exp.km)} · ${e.mapsum}`); }
   ok('Tláhuac: con cada una de las siete combinaciones de casillas, cifra, etiqueta, resumen del mapa y dirección = recálculo propio', malas.length === 0 && pedidos.length === 1, malas.join(' | ') || Object.entries(cifrasTla).map(([k, v]) => `${k} ${v.toFixed(1)} km`).join(' · '));
-  { const a = await aviso(); ok('con el filtro activo se ve el aviso del inventario en curso, con el corte y los registros de la alcaldía', a.vis && a.t === `El filtro solo incluye lo inventariado hasta ${RES.corte} (inventario en curso); en esta alcaldía van ${L.fN.format(RES.por_alcaldia[M.muns[TLA]].registros)} registros.`, a.t); }
+  { const a = await aviso(); ok('con el filtro activo se ve el aviso del inventario, con el corte y los registros de la alcaldía', a.vis && a.t === `El filtro solo incluye lo registrado en el inventario de arbolado (corte: ${RES.corte}); en esta alcaldía hay ${L.fN.format(RES.por_alcaldia[M.muns[TLA]].registros)} registros.`, a.t); }
   // apagar todo deja la página como estaba
   for (let t = 0; t < 3; t++) await clicEsp(t);
   { const e = await L.estado(page); const igual = k => JSON.stringify(e[k]) === JSON.stringify(e0[k]);
@@ -163,7 +163,7 @@ const NOTA_CALLE = `Cuenta solo lo inventariado hasta ${RES.corte} (inventario e
   await ir(page, `&c=${COL}&e=cv`);
   { const x = await L.descargar(page, '#dl-frentes', SAL, 240000); const X = x ? xlsx(x.ruta) : { datos: [], dic: [] };
     const ids = new Set(X.datos.slice(1).map(r => +r[0])); const amb = (X.dic.find(r => r[0] === 'Ámbito consultado') || [])[1] || '', fil = (X.dic.find(r => r[0] === 'Filtro «Espacio»') || [])[1] || '';
-    ok('Excel de frentes de una colonia con «Cepa vacante»: solo los frentes del recálculo, con el filtro en el nombre, en el ámbito y en su renglón del diccionario', !!x && ids.size === RC.n && [...RC.ids].every(i => ids.has(i)) && x.nombre.includes('_con_cepa_vacante') && /solo frentes con cepa vacante \(inventario de arbolado\)/.test(amb) && fil.includes(`corte: ${RES.corte}`) && /en curso/.test(fil),
+    ok('Excel de frentes de una colonia con «Cepa vacante»: solo los frentes del recálculo, con el filtro en el nombre, en el ámbito y en su renglón del diccionario', !!x && ids.size === RC.n && [...RC.ids].every(i => ids.has(i)) && x.nombre.includes('_con_cepa_vacante') && /solo frentes con cepa vacante \(inventario de arbolado\)/.test(amb) && fil.includes(`corte: ${RES.corte}`) && /puede no tener espacios o no estar registrado en el inventario/.test(fil),
       `${ids.size} vs ${RC.n} (de ${RC0.n} sin filtro) · ${x && x.nombre} · ${amb}`); }
   { const g = await L.descargar(page, '#dl-geojson', SAL); const J = g ? JSON.parse(fs.readFileSync(g.ruta, 'utf8')) : { features: [] };
     ok('GeoJSON de la colonia con «Cepa vacante»: solo esos frentes, y lo declara', J.features.length === RC.n && J.features.every(f => RC.ids.has(f.properties.id_frente)) && /solo frentes con cepa vacante/.test(J.name || '') && (J.descripcion || '').includes(`corte: ${RES.corte}`) && g.nombre.includes('_con_cepa_vacante'), `${J.features.length} vs ${RC.n} · ${g && g.nombre}`);
@@ -221,7 +221,7 @@ const NOTA_CALLE = `Cuenta solo lo inventariado hasta ${RES.corte} (inventario e
       malas.slice(0, 3).join(' | ') || `${exp.length} colonias · ${empates} empates resueltos por km · ${exp.slice(0, 5).map(x => `${x.n} ${x.cv}`).join(', ')}`);
     ok('Tláhuac: las colonias sin cepas en lo prioritario van al final y lo dicen («sin cepas…»)', c0 > 0 && filas.slice(c0).every(r => /^sin cepas/.test(cepasDe(r.t))) && filas.slice(0, c0).every(r => /^\d/.test(cepasDe(r.t))), `${exp.length - c0} sin cepas en lo prioritario, desde el renglón ${c0 + 1}`); }
   { const n1 = await nota(page); await orden(page, 'kmp'); const n0 = await nota(page);
-    ok('la nota del corte («Cuenta solo lo inventariado hasta …») aparece solo con el orden por cepas', n1.includes(NOTA_COL) && !n0.includes('inventariado') && !(await L.estado(page)).lista.some(l => /cepa/.test(l.t)), n1.slice(0, 120)); }
+    ok('la nota del corte («Cuenta solo lo registrado en el inventario …») aparece solo con el orden por cepas', n1.includes(NOTA_COL) && !n0.includes('registrado en el inventario') && !(await L.estado(page)).lista.some(l => /cepa/.test(l.t)), n1.slice(0, 120)); }
   // calles de la alcaldía por cepas
   { await orden(page, 'callescv'); const exp = callesCepas(CV, f => f.mun === TLA), e = await L.estado(page), malas = comparaFilas(e.lista, exp);
     ok('Tláhuac, «Calles con más cepas vacantes»: las 10 primeras y el número de calles = recálculo propio (cada calle en su colonia)', !malas.length && e.lista.length === 10 && L.numEs(e.listCount) === exp.length && (await nota(page)).includes(NOTA_CALLE), malas.slice(0, 2).join(' | ') || `${exp.length} calles · ${exp.slice(0, 3).map(x => `${x.n} ${x.cv}`).join(', ')}`); }
@@ -280,7 +280,7 @@ const NOTA_CALLE = `Cuenta solo lo inventariado hasta ${RES.corte} (inventario e
   const mide = p => p.evaluate(() => { const det = document.querySelector('#ini-note details.mas'), w = innerWidth;
     const ks = [...document.querySelectorAll('#ini-list li .k')].map(k => ({ r: k.getBoundingClientRect().right, corta: k.scrollWidth > k.clientWidth + 1 }));
     const lis = [...document.querySelectorAll('#ini-list li')].map(li => li.getBoundingClientRect().right), s = document.getElementById('ini-orden').getBoundingClientRect();
-    return { plegada: !!det && !det.open && det.textContent.includes('inventariado'), desborde: document.documentElement.scrollWidth - w, cabe: lis.length > 0 && Math.max(...lis) <= w + 0.5 && ks.every(k => k.r <= w + 0.5 && !k.corta) && s.right <= w + 0.5, n: lis.length }; });
+    return { plegada: !!det && !det.open && det.textContent.includes('registrado en el inventario'), desborde: document.documentElement.scrollWidth - w, cabe: lis.length > 0 && Math.max(...lis) <= w + 0.5 && ks.every(k => k.r <= w + 0.5 && !k.corta) && s.right <= w + 0.5, n: lis.length }; });
   for (const [q, que] of [[`&a=${M.muns[TLA]}`, 'colonias de Tláhuac'], [`&c=${COLC}`, `calles de ${M.colonias[COLC].n}`]]) {
     const { page: m, ctx: mc } = await L.abrir(browser, base + q + '#nomap', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, errores);
     await tabIni(m); await orden(m, 'cv'); const r = await mide(m);

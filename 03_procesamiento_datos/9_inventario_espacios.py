@@ -1,18 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Espacios para plantar: cepas vacantes, tocones y árboles muertos del inventario de arbolado (CIGA-UNAM y SEDEMA).
+"""Espacios para plantar: cepas vacantes, tocones y árboles muertos del inventario de arbolado (CIGA-UNAM).
 
 Es una capa de oportunidad ENCIMA del modelo de priorización: no cambia ninguna prioridad, cifra, lista ni descarga. Cada punto se
 asigna al frente de manzana más cercano (a DIST m o menos) de los datos publicados (02_fuente/datos/data.bin), para heredar calle,
-colonia, alcaldía y prioridad. Los árboles vivos no se publican: solo cuentan para el avance del inventario en cada alcaldía.
+colonia, alcaldía y prioridad. Los árboles vivos no se publican: solo cuentan para los registros del inventario en cada alcaldía.
 Para el Gobierno Central (v1.24), cada punto cuenta además para una parte de vialidad primaria (vp.bin):
   · por su frente: el punto asignado a un frente de manzana a cargo del Gobierno Central cuenta para la parte de vialidad de ese frente;
   · camellón: el punto que quedó sin frente (a más de DIST m de todos) cuenta para la parte cuyo eje esté a DIST_VP m o menos, la más
     cercana. Los puntos asignados a frentes de las alcaldías no se mueven.
 
-Insumo (no se copia al repositorio; solo se lee): el CSV del inventario, con las columnas
-  fid, idc, uuid, lat, lng, registro, alcaldia, uga, pano_id, pano_date, pano_url, geom
-Ruta: variable de entorno INVENTARIO_ARBOLADO_CSV; por omisión, la copia de la carpeta hermana
-  ../adopta-un-arbol/00_insumos/arbolado/arbolado_cdmx_sep.csv
+Insumo (no se copia al repositorio; solo se lee): el inventario del CIGA-UNAM en GeoPackage (.gpkg, o el .zip en que se descarga), capa
+  arbolado_cdmx, con las columnas id, idc, registro, cve_alcaldia (siglas), lat, lng y excluir (los marcados no se usan).
+  Un GeoPackage es una base SQLite: el .zip se descomprime en una carpeta temporal (1.3 GB) que se quita sola.
+Ruta: variable de entorno INVENTARIO_ARBOLADO; por omisión, la copia de la carpeta hermana
+  ../adopta-un-arbol/00_insumos/arbolado/total.gpkg.zip
 El corte se toma de INVENTARIO_CORTE (por omisión CORTE, abajo): se muestra en la herramienta.
 
 Sale en 02_fuente/datos/inventario/ (construir.py lo publica en docs/datos/inventario/):
@@ -22,7 +23,7 @@ Sale en 02_fuente/datos/inventario/ (construir.py lo publica en docs/datos/inven
                                   dx, dy      coordenadas en 1/ESCALA de grado, en diferencias respecto al punto anterior
                                   tipo        0 cepa vacante, 1 tocón, 2 árbol muerto
                                   dfr         frente asignado + 1 (0 = sin frente a DIST m), en diferencias
-                                  dpre, duga, dnum   clave del inventario AAA-000-0000 (letras como número en base 26, uga y
+                                  dpre, duga, dnum   clave del inventario AAA-000-00000 (letras como número en base 26, uga y
                                               consecutivo), en diferencias
                                   vp          (formato 2, desde la v1.24) parte de vialidad primaria + 1 de un punto del camellón
                                               (sin frente y a DIST_VP m o menos del eje de la parte); 0 en los demás. No va en diferencias
@@ -39,8 +40,8 @@ Sale en 02_fuente/datos/inventario/ (construir.py lo publica en docs/datos/inven
                                   dvp         índice de la parte en vp.bin, en diferencias respecto a la anterior (la primera, respecto a -1)
                                   cv, to, am  puntos de cada tipo (al menos uno > 0)
   SUMAS.json                    SHA-256 de cada archivo (construir.py los compara)
-  RESUMEN.json                  corte, cifras de control (puntos por tipo y alcaldía; las revisa verificar_datos.py), avance del
-                                inventario por alcaldía (registros totales, árboles vivos incluidos), distancias y la huella del
+  RESUMEN.json                  corte, cifras de control (puntos por tipo y alcaldía; las revisa verificar_datos.py), registros del
+                                inventario por alcaldía (árboles vivos incluidos), distancias y la huella del
                                 contenido de data.bin con que se asignaron los frentes (si data.bin cambia, hay que volver a correr esto);
                                 en «frentes_con_espacio», las cifras de control de espacios_frentes.bin (frentes con cada tipo, en total
                                 y a cargo de las alcaldías, y puntos de cada tipo asignados a frentes, en total y a cargo de las alcaldías);
@@ -48,19 +49,22 @@ Sale en 02_fuente/datos/inventario/ (construir.py lo publica en docs/datos/inven
                                 frente y en el camellón, y cuántos de los puntos sin frente se recuperaron por el camellón). Guarda
                                 también la huella de vp.bin («vp_sha256»): si cambia, hay que volver a correr esto
 
-Cuando llegue el inventario completo: reemplazar el CSV (mismo nombre o ruta en INVENTARIO_ARBOLADO_CSV), ajustar INVENTARIO_CORTE,
+Cuando llegue otra entrega: reemplazar el archivo (mismo nombre o ruta en INVENTARIO_ARBOLADO), ajustar INVENTARIO_CORTE,
 correr este script, luego python 03_procesamiento_datos/verificar_datos.py y python 02_fuente/construir.py.
 Requiere numpy y shapely 2 (requirements.txt). Uso: python 03_procesamiento_datos/9_inventario_espacios.py
 """
-import csv
+import contextlib
 import gzip
 import hashlib
 import json
 import os
 import re
+import shutil
+import sqlite3
 import sys
+import tempfile
 import time
-import unicodedata
+import zipfile
 
 import numpy as np
 import shapely
@@ -70,10 +74,12 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 DATOS = os.path.join(RAIZ, '02_fuente', 'datos')
 SALIDA = os.path.join(DATOS, 'inventario')
-CSV_OMISION = os.path.join(os.path.dirname(RAIZ), 'adopta-un-arbol', '00_insumos', 'arbolado', 'arbolado_cdmx_sep.csv')
-CSV_RUTA = os.environ.get('INVENTARIO_ARBOLADO_CSV') or CSV_OMISION
-CORTE = os.environ.get('INVENTARIO_CORTE') or 'septiembre de 2026'
-FUENTE = 'Inventario de arbolado de la Ciudad de México (CIGA-UNAM y SEDEMA)'
+INV_OMISION = os.path.join(os.path.dirname(RAIZ), 'adopta-un-arbol', '00_insumos', 'arbolado', 'total.gpkg.zip')
+INV_RUTA = os.environ.get('INVENTARIO_ARBOLADO') or INV_OMISION
+CAPA = 'arbolado_cdmx'
+COLUMNAS = ('id', 'idc', 'registro', 'cve_alcaldia', 'lat', 'lng', 'excluir')
+CORTE = os.environ.get('INVENTARIO_CORTE') or '1 de diciembre de 2026'
+FUENTE = 'Inventario de arbolado de la Ciudad de México (CIGA-UNAM © 2026)'
 FORMATO = 2                       # inv_<cve>.bin: 2 desde la v1.24 (trae la parte de vialidad de los puntos del camellón)
 FORMATO_FR = 2                   # espacios_frentes.bin: puntos por tipo de cada frente (1, hasta la v1.22: solo los tipos en bits)
 ARCHIVO_FR = 'espacios_frentes.bin'
@@ -90,7 +96,10 @@ PRIO_MIN = 2                      # «prioritario» = Muy Alta, Alta y Media (PR
 TIPOS = {'Cepa Vacante': 0, 'Tocón': 1, 'Árbol Muerto': 2}
 NOMBRE_TIPO = ['Cepa vacante', 'Tocón', 'Árbol muerto']
 VIVO = 'Árbol'
-CLAVE = re.compile(r'([A-Z]{3})-(\d{3})-(\d{1,6})$')
+CLAVE = re.compile(r'([A-Z]{3})-(\d{3})-(\d{5})$')
+# siglas de alcaldía del inventario → clave INEGI
+SIGLAS = {'AZC': '002', 'COY': '003', 'CUJ': '004', 'GAM': '005', 'IZC': '006', 'IZP': '007', 'MAC': '008', 'MLP': '009', 'AOB': '010',
+          'TLH': '011', 'TLP': '012', 'XOC': '013', 'BJU': '014', 'CUH': '015', 'MIH': '016', 'VCA': '017'}
 
 
 def alto(msg):
@@ -130,59 +139,73 @@ class Escritor:
         return nombre, datos
 
 
-sin_acento = lambda s: unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode().lower().strip()
+
+def lee_inventario(ruta):
+    """Los registros de la capa (tuplas en el orden de COLUMNAS), por clave. Lee el .gpkg o el .zip que lo trae."""
+    with tempfile.TemporaryDirectory() as tmp:
+        gpkg = ruta
+        if zipfile.is_zipfile(ruta):
+            with zipfile.ZipFile(ruta) as z:
+                capas = [n for n in z.namelist() if n.lower().endswith('.gpkg') and not n.startswith('__MACOSX')]
+                if len(capas) != 1:
+                    alto('se esperaba un GeoPackage en %s y hay %d.' % (os.path.basename(ruta), len(capas)))
+                gpkg = os.path.join(tmp, 'inventario.gpkg')
+                with z.open(capas[0]) as de, open(gpkg, 'wb') as a:
+                    shutil.copyfileobj(de, a, 1 << 22)
+        with contextlib.closing(sqlite3.connect(gpkg)) as con:
+            hay = {c[1] for c in con.execute('PRAGMA table_info("%s")' % CAPA)}
+            faltan = set(COLUMNAS) - hay
+            if faltan:
+                alto('la capa %s no trae las columnas %s (trae: %s).' % (CAPA, ', '.join(sorted(faltan)), ', '.join(sorted(hay)) or 'nada'))
+            return con.execute('SELECT %s FROM "%s" ORDER BY idc' % (', '.join(COLUMNAS), CAPA)).fetchall()
+
+
 letras_num = lambda s: (ord(s[0]) - 65) * 676 + (ord(s[1]) - 65) * 26 + (ord(s[2]) - 65)
 
 # ---------- insumo ----------
-if not os.path.isfile(CSV_RUTA):
-    alto('no se encontró el inventario de arbolado:\n  %s\nIndica su ruta en la variable de entorno INVENTARIO_ARBOLADO_CSV o ponlo en esa carpeta. '
-         'El archivo no se copia al repositorio.' % CSV_RUTA)
+if not os.path.isfile(INV_RUTA):
+    alto('no se encontró el inventario de arbolado:\n  %s\nIndica su ruta en la variable de entorno INVENTARIO_ARBOLADO o ponlo en esa carpeta. '
+         'El archivo no se copia al repositorio.' % INV_RUTA)
 t0 = time.time()
-print('inventario:', CSV_RUTA)
+print('inventario:', INV_RUTA)
 h = hashlib.sha256()
-with open(CSV_RUTA, 'rb') as f:
+with open(INV_RUTA, 'rb') as f:
     for bloque in iter(lambda: f.read(1 << 22), b''):
         h.update(bloque)
-CSV_SHA = h.hexdigest()
+INV_SHA = h.hexdigest()
 
 META = json.loads(gzip.decompress(open(os.path.join(DATOS, 'meta.bin'), 'rb').read()).decode('utf-8'))
-cve_de_nombre = {sin_acento(n): c for n, c in zip(META['munNames'], META['muns'])}
+assert set(SIGLAS.values()) == set(META['muns']), 'las siglas no cubren las 16 alcaldías'
 
 puntos = []                       # (lon, lat, tipo, clave, alcaldía del inventario)
-registros, por_tipo_csv, vistos = {}, {}, set()
-duplicadas = 0
-with open(CSV_RUTA, encoding='utf-8-sig', newline='') as f:
-    r = csv.DictReader(f)
-    faltan = {'idc', 'lat', 'lng', 'registro', 'alcaldia'} - set(r.fieldnames or [])
-    if faltan:
-        alto('el CSV no trae las columnas %s (trae: %s).' % (', '.join(sorted(faltan)), ', '.join(r.fieldnames or [])))
-    for fila in r:
-        nom = fila['alcaldia'].strip()
-        cve = cve_de_nombre.get(sin_acento(nom))
-        if cve is None:
-            alto('alcaldía desconocida en el inventario: «%s» (renglón fid %s).' % (nom, fila.get('fid')))
-        registros[cve] = registros.get(cve, 0) + 1
-        reg = fila['registro'].strip()
-        por_tipo_csv[reg] = por_tipo_csv.get(reg, 0) + 1
-        if reg == VIVO:
-            continue
-        if reg not in TIPOS:
-            alto('tipo de registro desconocido: «%s» (renglón fid %s). Se esperaban: %s, %s.' % (reg, fila.get('fid'), VIVO, ', '.join(TIPOS)))
-        m = CLAVE.match(fila['idc'].strip())
-        if not m:
-            alto('la clave «%s» no tiene la forma AAA-000-0000 (renglón fid %s): hay que ajustar el formato de la clave en este script.' % (fila['idc'], fila.get('fid')))
-        clave = (letras_num(m.group(1)), int(m.group(2)), int(m.group(3)))
-        if clave in vistos:
-            duplicadas += 1
-            continue
-        vistos.add(clave)
-        try:
-            lon, lat = float(fila['lng']), float(fila['lat'])
-        except ValueError:
-            alto('coordenadas no válidas en el renglón fid %s: %s, %s.' % (fila.get('fid'), fila['lat'], fila['lng']))
-        if not (-99.4 < lon < -98.9 and 19.0 < lat < 19.65):
-            alto('el punto %s queda fuera de la Ciudad de México (%s, %s).' % (fila['idc'], fila['lat'], fila['lng']))
-        puntos.append((lon, lat, TIPOS[reg], clave, cve))
+registros, por_tipo_inv, vistos = {}, {}, set()
+duplicadas = excluidos = 0
+for fid, idc, reg, siglas, lat, lon, excluir in lee_inventario(INV_RUTA):
+    if excluir:
+        excluidos += 1
+        continue
+    cve = SIGLAS.get(siglas)
+    if cve is None:
+        alto('alcaldía desconocida en el inventario: «%s» (registro id %s).' % (siglas, fid))
+    registros[cve] = registros.get(cve, 0) + 1
+    por_tipo_inv[reg] = por_tipo_inv.get(reg, 0) + 1
+    if reg == VIVO:
+        continue
+    if reg not in TIPOS:
+        alto('tipo de registro desconocido: «%s» (registro id %s). Se esperaban: %s, %s.' % (reg, fid, VIVO, ', '.join(TIPOS)))
+    m = CLAVE.match(idc or '')
+    if not m:
+        alto('la clave «%s» no tiene la forma AAA-000-00000 (registro id %s): hay que ajustar el formato de la clave en este script.' % (idc, fid))
+    clave = (letras_num(m.group(1)), int(m.group(2)), int(m.group(3)))
+    if clave in vistos:
+        duplicadas += 1
+        continue
+    vistos.add(clave)
+    if lon is None or lat is None or not (-99.4 < lon < -98.9 and 19.0 < lat < 19.65):
+        alto('el punto %s no tiene coordenadas o queda fuera de la Ciudad de México (%s, %s).' % (idc, lat, lon))
+    puntos.append((lon, lat, TIPOS[reg], clave, cve))
+if excluidos:
+    print('AVISO: %d registros marcados para excluir por el CIGA-UNAM no se usan' % excluidos)
 if not puntos:
     alto('el inventario no trae cepas vacantes, tocones ni árboles muertos.')
 print('leído en %.0f s: %s registros; %s espacios (cepas, tocones y árboles muertos)%s'
@@ -338,7 +361,7 @@ nom = dict(zip(META['muns'], META['munNames']))
 tipo_arr = np.array([pt[2] for pt in puntos])
 con = frente >= 0
 prio_pt = np.where(con, prio[np.maximum(frente, 0)], -1)
-print('\nPuntos por tipo (de %s registros del inventario; %s árboles vivos no se publican):' % (format(sum(registros.values()), ','), format(por_tipo_csv.get(VIVO, 0), ',')))
+print('\nPuntos por tipo (de %s registros del inventario; %s árboles vivos no se publican):' % (format(sum(registros.values()), ','), format(por_tipo_inv.get(VIVO, 0), ',')))
 for t, nt in enumerate(NOMBRE_TIPO):
     m = tipo_arr == t
     print('  %-14s %7s · con frente a ≤ %d m: %7s (%.1f %%) · en frentes prioritarios: %s'
@@ -399,10 +422,10 @@ json.dump(sumas, open(os.path.join(SALIDA, 'SUMAS.json'), 'w', encoding='utf-8',
 resumen = {
     'nota': 'Lo escribe 03_procesamiento_datos/9_inventario_espacios.py. Cifras de control que revisa verificar_datos.py; construir.py publica corte y avance.',
     'fuente': FUENTE, 'corte': CORTE,
-    'insumo': {'archivo': os.path.basename(CSV_RUTA), 'sha256': CSV_SHA, 'bytes': os.path.getsize(CSV_RUTA)},
+    'insumo': {'archivo': os.path.basename(INV_RUTA), 'sha256': INV_SHA, 'bytes': os.path.getsize(INV_RUTA)},
     'frentes_sha256': FRENTES_SHA, 'vp_sha256': VP_SHA, 'formato': FORMATO, 'escala': ESCALA, 'distancia_max_m': DIST,
     'tipos': NOMBRE_TIPO,
-    'registros_por_tipo': {k: por_tipo_csv[k] for k in sorted(por_tipo_csv)},
+    'registros_por_tipo': {k: por_tipo_inv[k] for k in sorted(por_tipo_inv)},
     'puntos_por_tipo': [int((tipo_arr == t).sum()) for t in range(3)],
     'sin_frente': int((~con).sum()),
     'frentes_con_espacio': {'archivo': ARCHIVO_FR, 'formato': FORMATO_FR, 'frentes': len(cuenta_fr), 'por_tipo': fr_tipo,

@@ -86,7 +86,7 @@ Grados decimales (longitud, latitud, WGS 84) multiplicados por `Q = 100000` y re
 
 ## 6 bis. `datos/inventario/` · espacios para plantar (inventario de arbolado)
 
-Cepas vacantes, tocones y árboles muertos del inventario de arbolado urbano del CIGA-UNAM y SEDEMA, **en curso** (corte en `config.js`, `window.SIA_INVENTARIO.corte`). Los árboles vivos no se publican. La capa no interviene en ninguna cifra del modelo: es una capa de oportunidad encima de él. Los genera `03_procesamiento_datos/9_inventario_espacios.py` y dependen de `data.bin` y `vp.bin`: si cambian los frentes o las vialidades hay que volver a generarlos (la construcción se detiene si no coinciden).
+Cepas vacantes, tocones y árboles muertos del inventario de arbolado urbano del CIGA-UNAM (© 2026; corte: 1 de diciembre de 2026, también en `config.js`, `window.SIA_INVENTARIO.corte`). Los árboles vivos no se publican. La capa no interviene en ninguna cifra del modelo: es una capa de oportunidad encima de él. Los genera `03_procesamiento_datos/9_inventario_espacios.py` y dependen de `data.bin` y `vp.bin`: si cambian los frentes o las vialidades hay que volver a generarlos (la construcción se detiene si no coinciden).
 
 | Archivo | Contenido | Formato vigente |
 |---|---|---|
@@ -117,9 +117,9 @@ Cepas vacantes, tocones y árboles muertos del inventario de arbolado urbano del
 | 8 | `vp` | **No** | Parte de vialidad primaria + 1 (número de orden en `vp.bin` más 1) si el punto es **del camellón**: quedó sin frente (`fr` = 0) y el eje de esa parte está a 25 m o menos. 0 en los demás puntos (siempre 0 si `fr` > 0) |
 
 - **Orden de los puntos:** dentro de cada archivo, por clave del inventario, de menor a mayor (`pre`, luego `uga`, luego `num`). Por eso `pre`, `uga` y `num` en diferencias suelen ser números chicos; las diferencias de `uga` y `num` pueden ser negativas.
-- **Clave como texto** (forma `AAA-000-0000`, como la muestra la herramienta): letras `chr(65 + pre // 676)`, `chr(65 + (pre // 26) % 26)`, `chr(65 + pre % 26)`; `uga` con 3 dígitos y `num` con al menos 4, rellenando con ceros a la izquierda. La clave es única en toda la ciudad (el generador toma una sola vez una clave repetida).
-- **Alcaldía de un punto:** la del archivo, que es la del polígono de `meta.alc` que contiene el punto (o el más cercano, si no cae en ninguno); puede no coincidir con la columna de alcaldía del inventario. Los polígonos están simplificados: unos 4,200 puntos (6.7 %) no caen en ninguno y unos cuantos, en el límite, caen en dos; un lector no debe recalcular la alcaldía, sino tomar la del archivo. Por eso `RESUMEN.json` cuenta los registros del inventario por su columna de alcaldía (`registros`, el avance) y los puntos por archivo (`puntos`).
-- **Ejemplo** (primeros enteros de `inv_002.bin`, ya decodificados del zigzag; los de los registros, todavía en diferencias): `2, 4227, -19835704, 3891788, 0, 56349, 652, 1, 494, 0, …` se lee formato 2, 4,227 puntos y el primero en `x = −19835704` (longitud −99.17852), `y = 3891788` (latitud 19.45894), tipo 0 (cepa vacante), frente 56,348, `pre` 652 («AZC»), `uga` 1, `num` 494, sin camellón: clave «AZC-001-0494».
+- **Clave como texto** (forma `AAA-000-00000`, como la muestra la herramienta): letras `chr(65 + pre // 676)`, `chr(65 + (pre // 26) % 26)`, `chr(65 + pre % 26)`; `uga` con 3 dígitos y `num` con 5 (4 hasta la v1.0.0), rellenando con ceros a la izquierda. La clave es única en toda la ciudad (el generador toma una sola vez una clave repetida).
+- **Alcaldía de un punto:** la del archivo, que es la del polígono de `meta.alc` que contiene el punto (o el más cercano, si no cae en ninguno); puede no coincidir con la columna de alcaldía del inventario. Los polígonos están simplificados: 191 puntos (0.2 %) no caen en ninguno y 9, en el límite, caen en dos; un lector no debe recalcular la alcaldía, sino tomar la del archivo. Por eso `RESUMEN.json` cuenta los registros del inventario por su columna de alcaldía (`registros`) y los puntos por archivo (`puntos`).
+- **Ejemplo** (primeros enteros de `inv_002.bin`, ya decodificados del zigzag; los de los registros, todavía en diferencias): `2, 5430, -19836343, 3891943, 1, 56317, 652, 1, 224, 0, …` se lee formato 2, 5,430 puntos y el primero en `x = −19836343` (longitud −99.18172), `y = 3891943` (latitud 19.45972), tipo 1 (tocón), frente 56,316, `pre` 652 («AZC»), `uga` 1, `num` 224, sin camellón: clave «AZC-001-00224».
 
 ### `espacios_frentes.bin` (formato 2)
 
@@ -156,15 +156,15 @@ Un lector (o un generador) está bien si reproduce estas cifras. En el repositor
 
 **Para un generador.** Comprimir con gzip nivel 9 y la fecha interna del gzip en 0, para que el mismo contenido dé siempre los mismos bytes y la misma huella (`SUMAS.json`; `construir.py` las compara). Redondear las coordenadas al entero más cercano antes de restar, nunca restar grados y luego redondear: así el error no se acumula a lo largo del archivo.
 
-### Pendiente: cuando el inventario de arbolado esté terminado
+### Pendiente: un solo inventario de arbolado para todo el SIA
 
-Hoy el inventario está en curso y este proyecto lleva su propia copia procesada (los archivos de arriba), generada desde el CSV que también usa «Guardianes de árboles». **Cuando el CIGA-UNAM y SEDEMA entreguen el inventario completo**, la propuesta para el SIA es:
+Este proyecto lleva su propia copia procesada (los archivos de arriba), generada desde el GeoPackage del CIGA-UNAM (corte: 1 de diciembre de 2026) que también usa «Guardianes de árboles». La propuesta para el SIA es:
 
 1. Cargarlo **una sola vez** en PostGIS del SIA, en un esquema compartido entre proyectos (como `territorio`), y publicarlo en su GeoServer.
 2. Que cada proyecto que lo usa (este y «Guardianes de árboles») lo **tome de ahí al construir el sitio** (por WFS o GeoPackage), no en vivo: así la herramienta sigue rápida, funciona sin conexión y no depende de que el GeoServer responda en cada consulta.
-3. Cuidar la cuota de 2 GiB de GeoWebCache y la carga del servidor si alguna capa se sirve en vivo (por ejemplo, el millón de árboles vivos a zoom alto).
+3. Cuidar la cuota de 2 GiB de GeoWebCache y la carga del servidor si alguna capa se sirve en vivo (por ejemplo, los 1.6 millones de árboles vivos a zoom alto).
 
-Mientras tanto, nada cambia: el script `03_procesamiento_datos/9_inventario_espacios.py` lee el CSV local. Cuando el SIA lo tenga publicado, solo cambia de dónde lo lee el script; el formato de estos archivos se queda igual.
+Mientras tanto, nada cambia: el script `03_procesamiento_datos/9_inventario_espacios.py` lee el GeoPackage local. Cuando el SIA lo tenga publicado, solo cambia de dónde lo lee el script; el formato de estos archivos se queda igual.
 
 ## 7. Reglas que deben respetarse al sustituir datos
 

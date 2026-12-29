@@ -102,7 +102,7 @@ let iniOrden = 'kmp', iniN = 10;
 // cualquier prioridad, y lo que no tiene km prioritarios pero sí cepas va al final.
 // Necesita espacios_frentes.bin: se baja la primera vez que se elige (espCargar); mientras llega, la lista sigue con el orden anterior y un
 // aviso dice que está cargando. El archivo único no trae el inventario y no lo ofrece. La vista «Alcaldías» de la ciudad no se ordena por
-// cepas: el inventario avanza muy distinto en cada alcaldía y ese orden diría más del avance del inventario que de dónde plantar.
+// cepas (decisión de cuando el inventario era un avance muy distinto en cada alcaldía).
 const INI_CV = new Set(['cv', 'callescv', 'avcv']);
 let iniPend = null;   // orden por cepas pedido mientras baja el archivo
 // la vista que muestra la lista: la elegida si existe en este ámbito; sin las cepas cargadas no hay números que mostrar y queda la primera
@@ -116,7 +116,7 @@ const cepasTxt = (cv, cvt) => { const n = (v, t) => (fmt.format(v) + ' ' + t).re
   return cv? n(cv, `cepa${cv===1? '' : 's'} vacante${cv===1? '' : 's'}`) + (cvt && cvt!==cv? ' · ' + n(cvt, 'en total') : '')   // si el total es igual, no se repite
     : cvt? 'sin cepas en lo prioritario · ' + n(cvt, 'en total') : 'sin cepas registradas'; };
 const cepasK = (cv, cvt) => `<span class="cep">${cepasTxt(cv, cvt)}</span>`;
-const cepasNota = que => `Cuenta solo lo inventariado hasta ${INV.corte} (inventario en curso): ${que} con 0 puede no estar inventariada todavía.`;
+const cepasNota = que => `Cuenta solo lo registrado en el inventario de arbolado (corte: ${INV.corte}): ${que} con 0 puede no tener cepas vacantes o no estar registrada.`;
 // opciones de «Mostrar»: cortas, para que la lista desplegable no se salga del panel en el celular
 const INI_VISTA = {
   kmp: { op:'Colonias · más km prioritarios', tit:'por kilómetros de frente prioritario', val:s=>s.kmp, nota:'Prioritario = prioridades Muy Alta, Alta y Media. Selecciona una colonia para ver sus calles.' },
@@ -156,7 +156,7 @@ function filasColonias(ul, ord){
   $('ini-count').textContent = `${fmt.format(items.length)} colonia${items.length===1?'':'s'}, ${o.tit}`;
   // los frentes sin colonia se explican en el Resumen (nota de las barras); aquí no se repite
   iniNota(o.nota, cv? cepasDet('la colonia', 'frentes') + ' ' + cepasNota('una colonia') : '');
-  if(!items.length) return iniVacio(ul, filtroEsp? `Ninguna colonia de este ámbito tiene frentes ${cv? '' : 'prioritarios '}con ${espLista()} inventariados hasta ahora. El inventario de arbolado está en curso.` : cv? 'Este ámbito no tiene colonias con frente prioritario ni con cepas vacantes registradas.' : 'Este ámbito no tiene colonias con frente prioritario.');
+  if(!items.length) return iniVacio(ul, filtroEsp? `Ninguna colonia de este ámbito tiene frentes ${cv? '' : 'prioritarios '}con ${espLista()} en el inventario de arbolado.` : cv? 'Este ámbito no tiene colonias con frente prioritario ni con cepas vacantes registradas.' : 'Este ámbito no tiene colonias con frente prioritario.');
   items.slice(0,iniN).forEach(([i,s,c],k)=>{
     const [v,sm] = ord==='pob'? [fmt.format(c.pob||0)+' hab.', `${kmFull(s.kmp)} de frente prioritario`]
       : cv? [cepasK(s.cv, s.cvt), `${kmFull(s.kmp)} de frente prioritario`]
@@ -217,7 +217,7 @@ function filasAvenidas(ul, q, cepas=false){
     : `${fmt.format(total)} avenida${total===1?'':'s'}${q?'':' con km prioritarios'}`;
   if (cepas) iniNota('Vialidades primarias a cargo del Gobierno Central, ordenadas por cepas vacantes del inventario de arbolado en sus tramos prioritarios (Muy Alta, Alta y Media): las de sus frentes de manzana y las del camellón. Ahí se puede plantar directo. Selecciona una avenida para consultarla.', cepasDet('la avenida', 'tramos') + ' ' + cepasNota('una avenida'));
   else iniNota('Vialidades primarias a cargo del Gobierno Central, ordenadas por kilómetros prioritarios (Muy Alta, Alta y Media) medidos sobre el eje. Selecciona una avenida para consultarla.');
-  if (!total) return iniVacio(ul, q? `Sin coincidencias ${en}.` : filtroEsp? `Ninguna avenida de este ámbito tiene tramos ${cepas? '' : 'prioritarios '}con ${espLista()} inventariados hasta ahora. El inventario de arbolado está en curso.` : `Este ámbito no tiene avenidas con kilómetros prioritarios (Muy Alta, Alta o Media)${cepas? ' ni con cepas vacantes registradas' : ''}.`);
+  if (!total) return iniVacio(ul, q? `Sin coincidencias ${en}.` : filtroEsp? `Ninguna avenida de este ámbito tiene tramos ${cepas? '' : 'prioritarios '}con ${espLista()} en el inventario de arbolado.` : `Este ámbito no tiene avenidas con kilómetros prioritarios (Muy Alta, Alta o Media)${cepas? ' ni con cepas vacantes registradas' : ''}.`);
   items.slice(0,iniN).forEach(([a,s],k)=>{ const ms=[...s.muns];
     const li = iniFila(k+1, VPC.nomenclat[a], [redesTxt(s.nombres), sel===null? ms.slice(0,2).map(m=>META.munNames[m]).join(', ')+(ms.length>2?' +'+(ms.length-2):'') : ''].filter(Boolean).join(' · '),
       cepas? cepasK(s.cv, s.cvt) : kmFull(s.kmp), cepas? `${kmFull(s.kmp)} prioritarios · ${s.recsp.size} de ${s.recs.size} tramos` : `${s.recsp.size} de ${s.recs.size} tramos son prioritarios`, ()=>pickAvenida(a));

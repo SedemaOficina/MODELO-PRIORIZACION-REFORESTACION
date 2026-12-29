@@ -131,11 +131,27 @@ const estado = page => page.evaluate(() => {
 // final lo que no tiene km prioritarios. comparable() deja las cifras del Resumen sin sus rótulos y los renglones sin ese total.
 const ROTULOS_V127 = ['kpisTxt', 'caps', 'pob', 'barsTitle', 'bars2Title'];
 const sinTotal = t => String(t).replace(/ · [\d,]+ en total/, '').replace(/sin cepas en lo prioritario/, 'sin cepas registradas');
+// En la v1.1.0 cambió a propósito cómo se nombra el inventario de arbolado (fuente, corte y sin «en curso»): invV110 deja igual lo de antes y lo de ahora.
+const invV110 = t => t.replace(/ ?El inventario está en curso: [^.]*\./gi, '').replace(/ ?Un (frente|tramo) sin puntos puede no tener espacios[^.]*\./g, '').replace(/ Un 0 puede ser un lugar [^.]*\./g, '')
+  .replace(/Inventario de arbolado de la Ciudad de México(, CIGA-UNAM y SEDEMA; en curso| \(CIGA-UNAM © 2026\))/g, 'Inventario de arbolado').replace(/Inventario de arbolado; corte:/g, 'Inventario de arbolado, corte:');
+// Para comparar el programa de una versión anterior con los mismos datos: pone en su copia (carpeta docs/ sacada de Git) el inventario de
+// arbolado vigente. Hasta la v1.23 los archivos por alcaldía iban en formato 1: sin el último entero de cada punto (la parte de vialidad).
+function ponInventario(ant) {
+  const cfg = path.join(ant, 'config.js'), RE = /window\.SIA_INVENTARIO = (\{.*?\});\n/, txt = fs.readFileSync(cfg, 'utf8');
+  const viejo = JSON.parse(txt.match(RE)[1]), hoy = JSON.parse(fs.readFileSync(path.join(DOCS, 'config.js'), 'utf8').match(RE)[1]), nuevo = {};
+  for (const k of Object.keys(viejo)) nuevo[k] = hoy[k];
+  nuevo.v = Object.fromEntries(Object.keys(viejo.v).map(n => [n, hoy.v[n]]));
+  for (const n of Object.keys(viejo.v)) { let b = fs.readFileSync(path.join(DOCS, 'datos', 'inventario', n));
+    if (!viejo.vp && n.startsWith('inv_')) { const raw = zlib.gunzipSync(b), out = [Buffer.from([2])]; let ini = 0, k = -2;   // 2 = el entero 1 en zigzag: formato 1
+      for (let i = 0; i < raw.length; i++) { if (raw[i] & 0x80) continue; if (k === -1 || (k >= 0 && k % 8 !== 7)) out.push(raw.subarray(ini, i + 1)); ini = i + 1; k++; }
+      b = zlib.gzipSync(Buffer.concat(out)); if (nuevo.crc) delete nuevo.crc[n]; }
+    fs.writeFileSync(path.join(ant, 'datos', 'inventario', n), b); }
+  fs.writeFileSync(cfg, txt.replace(RE, () => 'window.SIA_INVENTARIO = ' + JSON.stringify(nuevo) + ';\n')); }
 // En la v1.37 cambiaron a propósito tres textos: el conteo de la lista y la leyenda terminan con el filtro activo («· sin banqueta o por
 // verificar», «· con cepa vacante»), y la nota del Resumen dice «Además, …» con la regla del Gobierno Central (prioridad del tramo; la revisa
 // prueba_cifras_gobierno_central.js) y «1 frente» en singular. comparable() los deja como antes para comparar lo demás.
 const sinFiltroAlFinal = t => t == null ? t : String(t).replace(/( · (con banqueta|sin banqueta o por verificar|con (cepa vacante|tocón|árbol muerto)[^·]*))+$/, '');
-const notaComparable = t => t == null ? t : String(t).replace(/ ?Además, [\d,]+ km de frentes sobre vialidades primarias[^.]*\) quedan a cargo del Gobierno Central y no se cuentan aquí\./, '')
+const notaComparable = t => t == null ? t : invV110(String(t)).replace(/ ?Además, [\d,]+ km de frentes sobre vialidades primarias[^.]*\) quedan a cargo del Gobierno Central y no se cuentan aquí\./, '')
   .replace(/\b(\d[\d,]*) frentes? \(/g, '$1 frentes (').replace(/ que pasan los filtros no tienen/, ' no tienen');
 // En la v1.40 la pestaña «Descargas» se ordenó por red: los botones tienen otros nombres, en toda la ciudad el bloque de la alcaldía ya no
 // se muestra con sus botones deshabilitados (se ofrece «Las 16 alcaldías») y el aviso de toda la ciudad dice otra cosa. Se compara qué
@@ -169,7 +185,7 @@ const MESES_C5 = { enero: 'ene', febrero: 'feb', marzo: 'mar', abril: 'abr', may
 const vocabC5 = t => t.replace(/\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) de (\d{4})\b/g, (m, a, b) => MESES_C5[a] + '. ' + b)
   .replace(/\b(clases|categorías|prioridades) (Muy Alta, Alta y Media)/g, '$2').replace(/en todas las (clases de prioridad|clases|prioridades)/g, 'en todas las prioridades')
   .replace(/Clase de prioridad del /g, 'Prioridad del ').replace(/Prioridad predominante = (categoría con|la que tiene) más/g, 'Prioridad predominante = más').replace(/(fichas?) (en )?PDF/g, '$1');
-const textoAntes = t => typeof t !== 'string' ? t : vocabC5(t.replace(/ Espacios para plantar \(cepas vacantes, tocones y árboles muertos\): [^.]*\./g, '')).replace(/Gobierno de la Ciudad( de México)?/g, 'Gobierno Central').replace(/\(aceras con manzana enfrente\), [\d,.]+ km (sobre tramos prioritarios|prioritarios)\./g, '(aceras con manzana enfrente), N km prioritarios.')
+const textoAntes = t => typeof t !== 'string' ? t : vocabC5(invV110(t).replace(/ Espacios para plantar \(cepas vacantes, tocones y árboles muertos\): [^.]*\./g, '')).replace(/Gobierno de la Ciudad( de México)?/g, 'Gobierno Central').replace(/\(aceras con manzana enfrente\), [\d,.]+ km (sobre tramos prioritarios|prioritarios)\./g, '(aceras con manzana enfrente), N km prioritarios.')
   .replace(/Excel «Frente por frente»/g, 'Excel de frentes').replace('no incluidos en esta lista', 'no incluidos en este resumen');
 function excelAntes(X, lista) { let datos = X.datos || [], dic = (X.dic || []).filter(r => !DIC_GC_V137.includes(r[0])).map(r => r.map(textoAntes));
   if (lista) { const h = datos[0] || [], k = h.indexOf('cepas_vacantes_prioritario'), iK = h.indexOf('km_prioritario'); const sin = r => k < 0 ? r : r.filter((_, j) => j !== k);
@@ -204,4 +220,4 @@ function Registro(nombre) {
   ok.fin = () => { const f = r.filter(x => !x[0]); console.log(`\n[${nombre}] ${r.length - f.length} de ${r.length} verificaciones correctas; ${f.length} fallas`); if (f.length) { console.log('Fallas:'); f.forEach(x => console.log('  - ' + x[1] + (x[2] ? ' · ' + x[2] : ''))); } return f.length; };
   ok.todos = r; return ok;
 }
-module.exports = { PRIO_MIN, sinEntrada, vigia, quieto, PY, DOCS, servidor, decodificar, norm, resumenFrentes, resumenVP, kmTxt, kmUn, numEs, lanzar, abrir, estado, comparable, sinTotal, nombreAntes, mismoNombre, textoAntes, excelAntes, MALOS, negativos, buscar, elegir, clic, descargar, Registro, ponResp, ponPrio, elegirTipo, f0, f1, fN };
+module.exports = { ponInventario, PRIO_MIN, sinEntrada, vigia, quieto, PY, DOCS, servidor, decodificar, norm, resumenFrentes, resumenVP, kmTxt, kmUn, numEs, lanzar, abrir, estado, comparable, sinTotal, nombreAntes, mismoNombre, textoAntes, excelAntes, MALOS, negativos, buscar, elegir, clic, descargar, Registro, ponResp, ponPrio, elegirTipo, f0, f1, fN };

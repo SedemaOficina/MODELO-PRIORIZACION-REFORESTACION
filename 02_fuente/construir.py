@@ -80,8 +80,8 @@ SESION = {'inicio': os.environ.get('SIA_SESION_INICIO') or _claves.get('SESION_I
           'uso': os.environ.get('SIA_SESION_USO') or _claves.get('SESION_USO') or ''}   # registro de usos; vacío = /priorizacion-reforestacion/api/uso si hay sesión
 # Versión de la herramienta y corte de los datos. Se muestran en el panel, las fichas PDF y el diccionario de los Excel.
 # Actualizar VERSION y ACTUALIZACION (fecha de la versión) en cada publicación, y CORTE_DATOS cuando cambien los datos de 02_fuente/datos/.
-VERSION = '1.0.0'
-ACTUALIZACION = '27 de octubre de 2026'
+VERSION = '1.1.0'
+ACTUALIZACION = '29 de diciembre de 2026'
 CORTE_DATOS = 'modelo de priorización de noviembre de 2025; vialidades primarias de agosto de 2026'
 
 
@@ -303,7 +303,7 @@ for n in sorted(INV_SUMAS):
     inv_ver[n] = huella(b)
     inv_crc[n] = crc(b)
 # lo que la página necesita sin descargar nada: huella de cada archivo, corte, puntos por tipo de cada alcaldía (los que contiene) y
-# registros del inventario por alcaldía (árboles vivos incluidos: dicen cuánto se ha avanzado)
+# registros del inventario por alcaldía (árboles vivos incluidos)
 INVENTARIO = {'v': inv_ver, 'crc': inv_crc, 'corte': INV_RES['corte'], 'fuente': INV_RES['fuente'], 'dist': INV_RES['distancia_max_m'],
               'n': {c: a['puntos'] for c, a in INV_RES['por_alcaldia'].items()}, 'avance': {c: a['registros'] for c, a in INV_RES['por_alcaldia'].items()},
               # filtro «Espacio» y orden por cepas: archivo de puntos por tipo de cada frente y sus cifras de control (frentes con cada

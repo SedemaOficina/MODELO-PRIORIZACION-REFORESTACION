@@ -50,7 +50,7 @@ const enTerritorio = i => selCol!==null ? F.col[i]===selCol : (sel===null || F.m
 // Espacio: frentes con al menos un punto del inventario de arbolado (a 20 m o menos) de los tipos elegidos. filtroEsp guarda los tipos en
 // bits (1 cepa vacante, 2 tocón, 4 árbol muerto; 0 = sin filtro); ESP_FR (Uint8Array de N) trae los tipos de cada frente y lo carga
 // espCargar() (05_inventario.js) la primera vez que se pide el filtro: filtroEsp solo cambia cuando ESP_FR ya está. Igual que la banqueta,
-// forma parte del filtro único y se combina con ella. El inventario está en curso: donde no hay puntos puede que aún no se haya inventariado.
+// forma parte del filtro único y se combina con ella. Donde no hay puntos puede no haber espacios o faltar en el inventario.
 // ESP_CV (Uint16Array de N), del mismo archivo, trae las cepas vacantes de cada frente: las cuenta el orden «más cepas vacantes» de
 // «Dónde empezar» (09_listados.js) en los frentes que pasan enAmbito(i): las de los prioritarios ordenan y las de cualquier prioridad dan el total del renglón.
 // ESP_FRN (Uint16Array de 3·N), también de ese archivo, trae cuántas cepas vacantes, tocones y árboles muertos tiene cada frente: las

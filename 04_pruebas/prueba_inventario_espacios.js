@@ -1,17 +1,31 @@
-// Espacios para plantar (inventario de arbolado): cifras de control de los datos publicados contra un recálculo propio (y contra el CSV
-// del inventario si está en el equipo), frente asignado a 20 m o menos, capa que aparece al acercar y no de lejos, casillas que encienden
+// Espacios para plantar (inventario de arbolado): cifras de control de los datos publicados contra un recálculo propio (y contra el
+// GeoPackage del inventario si está en el equipo), frente asignado a 20 m o menos, capa que aparece al acercar y no de lejos, casillas que encienden
 // y apagan cada tipo, ficha de una cepa (tipo, clave, calle, prioridad del frente y Street View) que gana al frente de debajo, teclado,
 // celular de 390 px sin desborde ni encimados, y sin errores de JavaScript. La capa no cambia ninguna cifra del modelo.
 // Lee el estado de la capa con window.__INV y window.__MAPA, que solo existen con window.SIA_PRUEBA.
 // Uso: node 04_pruebas/prueba_inventario_espacios.js   · termina con código ≠ 0 si algo falla.
-// El CSV se busca en INVENTARIO_ARBOLADO_CSV o en ../adopta-un-arbol/00_insumos/arbolado/arbolado_cdmx_sep.csv; si no está, esa parte se omite.
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), readline = require('readline'), crypto = require('crypto');
+// El inventario se busca en INVENTARIO_ARBOLADO o en ../adopta-un-arbol/00_insumos/arbolado/total.gpkg.zip; si no está, esa parte se omite.
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), crypto = require('crypto');
 const L = require('./lib_pruebas.js');
 const ok = L.Registro('espacios para plantar');
 const RAIZ = path.join(__dirname, '..');
-const CSV = process.env.INVENTARIO_ARBOLADO_CSV || path.join(RAIZ, '..', 'adopta-un-arbol', '00_insumos', 'arbolado', 'arbolado_cdmx_sep.csv');
+const INSUMO = process.env.INVENTARIO_ARBOLADO || path.join(RAIZ, '..', 'adopta-un-arbol', '00_insumos', 'arbolado', 'total.gpkg.zip');
+// recuento propio del GeoPackage (una base SQLite): registros por siglas de alcaldía y tipo, con una sola consulta
+const CUENTA = `import json, os, sqlite3, sys, tempfile, zipfile
+with tempfile.TemporaryDirectory() as t:
+    r = sys.argv[1]
+    if zipfile.is_zipfile(r):
+        with zipfile.ZipFile(r) as z:
+            r = z.extract([n for n in z.namelist() if n.endswith('.gpkg') and not n.startswith('__MACOSX')][0], t)
+    c = sqlite3.connect(r)
+    f = c.execute('SELECT cve_alcaldia, registro, COUNT(*) FROM arbolado_cdmx WHERE NOT excluir GROUP BY 1, 2').fetchall()
+    p = c.execute("SELECT idc, registro, lng, lat FROM arbolado_cdmx WHERE NOT excluir AND registro <> 'Árbol'").fetchall()
+    c.close()
+print(json.dumps([f, p]))`;
+const SIGLAS = { AZC: 'Azcapotzalco', COY: 'Coyoacán', CUJ: 'Cuajimalpa de Morelos', GAM: 'Gustavo A. Madero', IZC: 'Iztacalco', IZP: 'Iztapalapa', MAC: 'La Magdalena Contreras', MLP: 'Milpa Alta',
+  AOB: 'Álvaro Obregón', TLH: 'Tláhuac', TLP: 'Tlalpan', XOC: 'Xochimilco', BJU: 'Benito Juárez', CUH: 'Cuauhtémoc', MIH: 'Miguel Hidalgo', VCA: 'Venustiano Carranza' };
 const RES = JSON.parse(fs.readFileSync(path.join(RAIZ, '02_fuente', 'datos', 'inventario', 'RESUMEN.json'), 'utf8'));
-const TIPOS_CSV = { 'Cepa Vacante': 0, 'Tocón': 1, 'Árbol Muerto': 2 };
+const TIPOS_INV = { 'Cepa Vacante': 0, 'Tocón': 1, 'Árbol Muerto': 2 };
 const ESC = 200000, KX = 111320 * Math.cos(19.4 * Math.PI / 180), KY = 110540;
 const IZTAPALAPA = { longitude: -99.0565, latitude: 19.3445 };
 
@@ -23,7 +37,7 @@ function leeInventario(D) {
     const rv = () => { let res = 0, sh = 0, b; do { b = raw[rp++]; res += (b & 0x7f) * Math.pow(2, sh); sh += 7; } while (b & 0x80); return (res % 2) ? -((res + 1) / 2) : res / 2; };
     const formato = rv(), n = rv(); const P = []; let x = 0, y = 0, fr = 0, pre = 0, uga = 0, num = 0;
     // formato 2 (v1.24): al final de cada punto, la parte de vialidad primaria + 1 de un punto del camellón (0 en los demás)
-    for (let i = 0; i < n; i++) { x += rv(); y += rv(); const t = rv(); fr += rv(); pre += rv(); uga += rv(); num += rv(); const vp = formato >= 2 ? rv() - 1 : -1; P.push({ lon: x / ESC, lat: y / ESC, t, fr: fr - 1, vp, clave: String.fromCharCode(65 + Math.floor(pre / 676), 65 + Math.floor(pre / 26) % 26, 65 + pre % 26) + '-' + String(uga).padStart(3, '0') + '-' + String(num).padStart(4, '0') }); }
+    for (let i = 0; i < n; i++) { x += rv(); y += rv(); const t = rv(); fr += rv(); pre += rv(); uga += rv(); num += rv(); const vp = formato >= 2 ? rv() - 1 : -1; P.push({ lon: x / ESC, lat: y / ESC, t, fr: fr - 1, vp, clave: String.fromCharCode(65 + Math.floor(pre / 676), 65 + Math.floor(pre / 26) % 26, 65 + pre % 26) + '-' + String(uga).padStart(3, '0') + '-' + String(num).padStart(5, '0') }); }
     out[cve] = { formato, P, completo: rp === raw.length };
   }
   return out;
@@ -50,7 +64,7 @@ const norm = s => L.norm(s).trim();
   ok('puntos publicados por tipo = cifras de control (cepas vacantes, tocones, árboles muertos)', JSON.stringify(porTipo) === JSON.stringify(RES.puntos_por_tipo), porTipo.join(' · '));
   const todos = D.META.muns.flatMap(c => INV[c].P);
   const claves = new Set(todos.map(p => p.clave));
-  ok('cada clave del inventario aparece una sola vez y tiene la forma AAA-000-0000', claves.size === todos.length && todos.every(p => /^[A-Z]{3}-\d{3}-\d{4,}$/.test(p.clave)), `${claves.size} claves de ${todos.length}`);
+  ok('cada clave del inventario aparece una sola vez y tiene la forma AAA-000-00000', claves.size === todos.length && todos.every(p => /^[A-Z]{3}-\d{3}-\d{5}$/.test(p.clave)), `${claves.size} claves de ${todos.length}`);
   // el frente asignado está a 20 m o menos (recalculado con la geometría publicada; tolerancia por el redondeo de las coordenadas)
   const con = todos.filter(p => p.fr >= 0); let lejos = 0, dmax = 0; const ds = [];
   for (const p of con) { const d = distFrente(p.lon, p.lat, D.F[p.fr].pts); ds.push(d); if (d > RES.distancia_max_m + 1.5) lejos++; dmax = Math.max(dmax, d); }
@@ -67,18 +81,20 @@ const norm = s => L.norm(s).trim();
       for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const k of G.get(key(i, j))) d = Math.min(d, distFrente(p.lon, p.lat, D.F[k].pts));
       if (d < RES.distancia_max_m - 1.5) cerca++; }
     ok(`los que quedaron sin frente no tienen ninguno a menos de ${RES.distancia_max_m} m`, cerca === 0 && sin.length === RES.sin_frente, `${sin.length} sin frente · ${cerca} con un frente cerca`); }
-  // recálculo desde el CSV del inventario, si está en el equipo
-  if (fs.existsSync(CSV)) {
+  // recálculo desde el GeoPackage del inventario, si está en el equipo
+  if (fs.existsSync(INSUMO)) {
     const t0 = Date.now(); const tipos = [0, 0, 0]; const reg = {}; let n = 0; const h = crypto.createHash('sha256');
     const nombre = Object.fromEntries(D.META.munNames.map((m, i) => [norm(m), D.META.muns[i]]));
-    await new Promise((res, rej) => { const s = fs.createReadStream(CSV); s.on('data', b => h.update(b)); s.on('error', rej); s.on('end', res); });
-    const rl = readline.createInterface({ input: fs.createReadStream(CSV, 'utf8'), crlfDelay: Infinity }); let primera = true;
-    for await (const l of rl) { if (primera) { primera = false; continue; } if (!l) continue; const c = l.split(',', 7); n++;
-      const cve = nombre[norm(c[6])]; reg[cve] = (reg[cve] || 0) + 1; if (c[5] in TIPOS_CSV) tipos[TIPOS_CSV[c[5]]]++; }
-    ok('recálculo desde el CSV del inventario: puntos por tipo = datos publicados', JSON.stringify(tipos) === JSON.stringify(porTipo), `CSV ${tipos.join(' · ')} · publicados ${porTipo.join(' · ')} · ${Math.round((Date.now() - t0) / 1000)} s`);
-    ok('recálculo desde el CSV: registros por alcaldía (avance, árboles vivos incluidos) = los publicados', D.META.muns.every(c => reg[c] === SIA_INV.avance[c]) && n === Object.values(SIA_INV.avance).reduce((a, b) => a + b, 0), `${n} registros`);
-    ok('el CSV es el mismo con que se generaron los datos (si cambió, volver a correr 9_inventario_espacios.py)', h.digest('hex') === RES.insumo.sha256);
-  } else console.log('AVISO el CSV del inventario no está en este equipo (' + CSV + '): se omite el recálculo desde el CSV.');
+    await new Promise((res, rej) => { const s = fs.createReadStream(INSUMO); s.on('data', b => h.update(b)); s.on('error', rej); s.on('end', res); });
+    const [filas, puntos] = JSON.parse(cp.execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', CUENTA, INSUMO], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, PYTHONUTF8: '1' } }));
+    for (const [sig, tipo, k] of filas) { n += k; const cve = nombre[norm(SIGLAS[sig] || '')]; reg[cve] = (reg[cve] || 0) + k; if (tipo in TIPOS_INV) tipos[TIPOS_INV[tipo]] += k; }
+    ok('recálculo desde el GeoPackage del inventario: puntos por tipo = datos publicados', JSON.stringify(tipos) === JSON.stringify(porTipo), `inventario ${tipos.join(' · ')} · publicados ${porTipo.join(' · ')} · ${Math.round((Date.now() - t0) / 1000)} s`);
+    { const pub = new Map(todos.map(p => [p.clave, p])); let mal = 0;   // punto por punto: clave, tipo y coordenadas (medio paso de la rejilla de 1/200,000 de grado)
+      for (const [idc, tipo, lon, lat] of puntos) { const p = pub.get(idc); if (!p || p.t !== TIPOS_INV[tipo] || Math.abs(p.lon - lon) > 0.51 / ESC || Math.abs(p.lat - lat) > 0.51 / ESC) mal++; }
+      ok('cada punto publicado tiene la clave, el tipo y las coordenadas del GeoPackage', mal === 0 && puntos.length === todos.length, `${puntos.length} puntos · ${mal} distintos`); }
+    ok('recálculo desde el GeoPackage: registros por alcaldía (árboles vivos incluidos) = los publicados', D.META.muns.every(c => reg[c] === SIA_INV.avance[c]) && n === Object.values(SIA_INV.avance).reduce((a, b) => a + b, 0), `${n} registros`);
+    ok('el archivo del inventario es el mismo con que se generaron los datos (si cambió, volver a correr 9_inventario_espacios.py)', h.digest('hex') === RES.insumo.sha256);
+  } else console.log('AVISO el inventario no está en este equipo (' + INSUMO + '): se omite el recálculo desde el GeoPackage.');
 
   // ---------- 2) en el navegador ----------
   const srv = await L.servidor(0); const browser = await L.lanzar(); const errores = [];
@@ -115,7 +131,7 @@ const norm = s => L.norm(s).trim();
   const lab = await page.evaluate(() => [...document.querySelectorAll('#inv-sec label.inv-cb')].map(l => ({ t: l.innerText.replace(/\s+/g, ' ').trim(), cb: !!l.querySelector('input[type=checkbox]') })));
   ok('las tres casillas tienen etiqueta con su nombre y su cifra', lab.length === 3 && lab.every(l => l.cb) && /^Cepas vacantes [\d,]+$/.test(lab[0].t) && /^Tocones [\d,]+$/.test(lab[1].t) && /^Árboles muertos [\d,]+$/.test(lab[2].t), lab.map(l => l.t).join(' | '));
   const nota = await page.$eval('#inv-sec', e => e.innerText.replace(/\s+/g, ' '));
-  ok('el panel dice que el inventario está en curso, su corte y el avance de la ciudad', nota.includes(`Inventario en curso (corte: ${RES.corte})`) && /Donde no hay puntos puede que aún no se haya inventariado/.test(nota) && /En toda la ciudad van [\d,]+ registros del inventario/.test(nota), nota.slice(0, 220));
+  ok('el panel dice la fuente y el corte del inventario y los registros de la ciudad', nota.includes(`Inventario de arbolado del CIGA-UNAM (corte: ${RES.corte})`) && /Donde no hay puntos puede no haber espacios o faltar en el inventario/.test(nota) && /En toda la ciudad hay [\d,]+ registros del inventario/.test(nota), nota.slice(0, 220));
   await page.evaluate(() => document.getElementById('zcapas').click()); await page.waitForTimeout(300);
 
   // ficha de una cepa: la más cercana al centro del mapa, sola en 14 px a la redonda, con su frente debajo
@@ -151,7 +167,7 @@ const norm = s => L.norm(s).trim();
   const antes = await L.estado(page);
   await L.elegir(page, 'Iztapalapa'); await page.waitForTimeout(800);
   const av = await page.evaluate(() => ({ t: document.getElementById('inv-avance').textContent, n: [0, 1, 2].map(k => document.getElementById('inv-n' + k).textContent) }));
-  ok('con Iztapalapa consultada: «En esta alcaldía van N registros del inventario» y los puntos de la alcaldía en cada casilla', av.t.includes(`En esta alcaldía van ${L.fN.format(SIA_INV.avance['007'])} registros del inventario`) && av.n.join('|') === RES.por_alcaldia['007'].puntos.map(v => L.fN.format(v)).join('|'), `${av.t} · ${av.n.join(' · ')}`);
+  ok('con Iztapalapa consultada: «En esta alcaldía hay N registros del inventario» y los puntos de la alcaldía en cada casilla', av.t.includes(`En esta alcaldía hay ${L.fN.format(SIA_INV.avance['007'])} registros del inventario`) && av.n.join('|') === RES.por_alcaldia['007'].puntos.map(v => L.fN.format(v)).join('|'), `${av.t} · ${av.n.join(' · ')}`);
   const izt = L.resumenFrentes(D, { mun: D.META.muns.indexOf('007') });
   ok('las cifras del modelo no cambian con la capa (Iztapalapa: km prioritarios = recálculo propio)', (await L.estado(page)).mapsum.includes(L.kmTxt(izt.kmp)) && antes.kpis.length > 0, `${L.kmTxt(izt.kmp)} km`);
   await ctx.close();

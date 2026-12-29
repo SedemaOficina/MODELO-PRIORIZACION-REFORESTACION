@@ -136,7 +136,7 @@ const ESP_F = espacios('espacios_frentes.bin'), ESP_V = espacios('espacios_vp.bi
 
   // ---------- versión y corte de datos visibles; sin aviso de asignación preliminar ----------
   const cfg = await page.evaluate(() => window.SIA_VERSION);
-  ok('la página conoce su versión y el corte de los datos', cfg && /^\d+\.\d+$/.test(cfg.v) && cfg.corte.length > 10, JSON.stringify(cfg));
+  ok('la página conoce su versión y el corte de los datos', cfg && /^\d+\.\d+\.\d+$/.test(cfg.v) && cfg.corte.length > 10, JSON.stringify(cfg));
   ok('versión y corte visibles en el panel', (await page.$eval('#ver-line', x => x.textContent)).includes('Versión ' + cfg.v));
   ok('la página no muestra el aviso de asignación preliminar', !(await page.$('#prelim-note')) && !/asignación preliminar|es preliminar/i.test(await page.content()));
   ok('el diccionario del Excel trae versión y corte', dicVal(x, 'Versión de la herramienta') == cfg.v && dicVal(x, 'Corte de los datos') === cfg.corte, `${dicVal(x, 'Versión de la herramienta')} · ${dicVal(x, 'Corte de los datos')}`);
@@ -183,13 +183,13 @@ const ESP_F = espacios('espacios_frentes.bin'), ESP_V = espacios('espacios_vp.bi
   const sm = a => a.reduce((x, y) => x + y, 0);
   await L.ponResp(page, 'alc'); await L.clic(page, '#zcity'); await L.quieto(page);
   let R = rep(() => true), T = await cuadro(), E = espRep(() => true, () => true);
-  ok('tabla de comparación: grupo de km (3 renglones) y grupo de espacios para plantar (3 renglones), sin desglose por prioridad', T.length === 8 && T[0][0] === 'Km de frente de manzana' && T[4][0] === 'Espacios para plantar (inventario en curso)' && (await page.$$eval('#reparto thead th', t => t.map(x => x.textContent).join('|'))) === 'Alcaldías|Gobierno Central|Total', T.map(r => r[0]).join(' | '));
+  ok('tabla de comparación: grupo de km (3 renglones) y grupo de espacios para plantar (3 renglones), sin desglose por prioridad', T.length === 8 && T[0][0] === 'Km de frente de manzana' && T[4][0] === 'Espacios para plantar' && (await page.$$eval('#reparto thead th', t => t.map(x => x.textContent).join('|'))) === 'Alcaldías|Gobierno Central|Total', T.map(r => r[0]).join(' | '));
   ok('ciudad: «Prioritario» por responsable = Muy Alta + Alta + Media del recálculo (km sin decimales)', filaKm(T[1], 'Prioritario', u3(R.km[0]), u3(R.km[1])), (T[1] || []).join(' | '));
   ok('ciudad: «De lo prioritario, sin arbolado» = recálculo', filaKm(T[2], 'De lo prioritario, sin arbolado', R.sa[0], R.sa[1]), (T[2] || []).join(' | '));
   ok('ciudad: «Todos los frentes» por responsable = recálculo', filaKm(T[3], 'Todos los frentes', sm(R.km[0]), sm(R.km[1])), (T[3] || []).join(' | '));
   ok('ciudad: cepas vacantes, tocones y árboles muertos por responsable = recálculo propio (frentes de las alcaldías; partes de vialidad primaria, por sus frentes y el camellón)', filaEsp(T[5], 'Cepas vacantes', E.a[0], E.g[0]) && filaEsp(T[6], 'Tocones', E.a[1], E.g[1]) && filaEsp(T[7], 'Árboles muertos', E.a[2], E.g[2]), T.slice(5).map(r => r.join(' ')).join(' | '));
   { const nota = await page.$eval('#reparto', x => x.innerText.replace(/\s+/g, ' ')), RES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '02_fuente', 'datos', 'inventario', 'RESUMEN.json'), 'utf8')), sinc = RES.sin_frente - RES.vialidades_con_espacio.sin_frente_recuperados;
-    ok(`nota de la tabla: «Inventario en curso (corte: …)» y, en «Más detalles», que los km de frente cuentan cada acera, que no se suman con los de vialidad y los ${fN(sinc)} puntos de la ciudad que no se cuentan`, nota.includes(`Inventario en curso (corte: ${RES.corte}).`) && /cuentan cada acera por separado; no se suman con los km de vialidad primaria/.test(nota) && nota.includes(`Los ${fN(sinc)} puntos de la ciudad que no tienen un frente de manzana`), `${sinc} = ${RES.sin_frente} − ${RES.vialidades_con_espacio.sin_frente_recuperados}`); }
+    ok(`nota de la tabla: «Inventario de arbolado del CIGA-UNAM (corte: …)» y, en «Más detalles», que los km de frente cuentan cada acera, que no se suman con los de vialidad y los ${fN(sinc)} puntos de la ciudad que no se cuentan`, nota.includes(`Inventario de arbolado del CIGA-UNAM (corte: ${RES.corte}).`) && /cuentan cada acera por separado; no se suman con los km de vialidad primaria/.test(nota) && nota.includes(`Los ${fN(sinc)} puntos de la ciudad que no tienen un frente de manzana`), `${sinc} = ${RES.sin_frente} − ${RES.vialidades_con_espacio.sin_frente_recuperados}`); }
   ok('la herramienta no habla de «universo de intervención»', !/universo de intervención/i.test(await page.$eval('.panel', x => x.textContent)));
   e = await L.estado(page);
   ok('la cifra principal de la ciudad = Muy Alta + Alta + Media del recálculo; el Resumen lo dice una vez, arriba', e.kpisTxt.includes(`${L.kmTxt(u3(R.km[0]))}`) && /^prioritarios$/.test(e.kpis[0].l) && await page.$eval('#tp-res .res-def', x => x.textContent) === 'Prioritario = Muy Alta, Alta y Media.', e.kpisTxt.slice(0, 160));

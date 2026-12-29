@@ -73,13 +73,13 @@ function setEspacio(m){ m = INV? (m & 7) : 0; espQuiero = m; espBotones();
   if (filtroEsp===m){ espAviso(); return; }
   filtroEsp = m; espAviso(); highlight = null; hideCard(); refresh(); }   // como con la banqueta, la calle resaltada se suelta
 espBtns.forEach(b=>{ b.onclick = ()=> setEspacio(espQuiero ^ (1<<+b.dataset.esp)); });
-// aviso bajo la fila mientras el filtro está activo: el inventario está en curso (corte y registros de la alcaldía consultada)
+// aviso bajo la fila mientras el filtro está activo: corte del inventario y registros de la alcaldía consultada
 function espAviso(estado){ const n = $('esp-aviso'); if (!n) return; n.classList.toggle('warn', !!(estado && estado!=='carga'));
   if (estado==='carga'){ n.hidden = false; n.textContent = 'Cargando el inventario de arbolado…'; return; }
   if (estado){ n.hidden = false; if (estado.sesion) avisoSesion(n); else n.textContent = 'No fue posible cargar el inventario de arbolado para el filtro (revisa la conexión a internet).'; return; }
   n.hidden = !filtroEsp; if (n.hidden){ n.textContent = ''; return; }
   const cve = sel!==null? META.muns[sel] : null, reg = cve? (INV.avance[cve]||0) : Object.values(INV.avance).reduce((s,a)=>s+a, 0);
-  n.textContent = `El filtro solo incluye lo inventariado hasta ${INV.corte} (inventario en curso); ${cve? 'en esta alcaldía' : 'en toda la ciudad'} van ${fmt.format(reg)} registros.`; }
+  n.textContent = `El filtro solo incluye lo registrado en el inventario de arbolado (corte: ${INV.corte}); ${cve? 'en esta alcaldía' : 'en toda la ciudad'} hay ${fmt.format(reg)} registros.`; }
 function espReinicia(){ espQuiero = filtroEsp = 0; espBotones(); espAviso(); }
 if (!INV) $('esp-row').hidden = true;
 

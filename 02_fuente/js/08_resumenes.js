@@ -81,13 +81,13 @@ function compHtml(){
   const grupo = t => `<tr class="grupo"><th scope="colgroup" colspan="4">${t}</th></tr>`;
   let h = `<table class="reparto"><thead><tr><td></td><th scope="col">${sel===null? 'Alcaldías' : 'Alcaldía'}</th><th scope="col">Gobierno Central</th><th scope="col">Total</th></tr></thead>
     <tbody>${grupo('Km de frente de manzana')}${fila('Prioritario', sumPrio(R.km[0]), sumPrio(R.km[1]))}${fila('De lo prioritario, sin arbolado', sumPrio(R.sa[0]), sumPrio(R.sa[1]), 'sub')}${fila('Todos los frentes', sum(R.km[0]), sum(R.km[1]))}</tbody>`;
-  if (INV) h += `<tbody>${grupo('Espacios para plantar (inventario en curso)')}</tbody><tbody id="rp-esp">${espCompHtml()}</tbody>`;
+  if (INV) h += `<tbody>${grupo('Espacios para plantar')}</tbody><tbody id="rp-esp">${espCompHtml()}</tbody>`;
   h += '</table>';
   const det = ['Los km de frente de manzana cuentan cada acera por separado; no se suman con los km de vialidad primaria del Gobierno Central, que se miden sobre el eje.',
     'Prioritario reúne las prioridades Muy Alta, Alta y Media; «sin arbolado» es la clase del modelo. Los frentes del Gobierno Central llevan la prioridad de su tramo de vialidad primaria.',
     INV? `Los espacios para plantar son los puntos del ${INV.fuente}: a la alcaldía le cuentan los de sus frentes de manzana (a ${INV.dist} m o menos) y al Gobierno Central, los de sus frentes y los del camellón (a ${INV.vp.dist} m o menos del eje de una vialidad primaria).${selCol!==null? ' En una colonia, del Gobierno Central cuentan solo los de sus frentes: el camellón no se asigna a una colonia.' : ''} ${espSinContar()}` : '',
     hayFiltro()? `Con los filtros activos, cuentan solo los frentes y los tramos que pasan.${filtroBanq!=='todas'? ' La banqueta solo filtra las calles de las alcaldías.' : ''}${filtroEsp? ' Del Gobierno Central cuentan sus tramos con ' + espLista() + ', en sus frentes o en el camellón.' : ''}` : ''].filter(Boolean).join(' ');
-  return h + `<div class="note">${INV? `Inventario en curso (corte: ${INV.corte}).` : ''}${masDet(det)}</div>`; }
+  return h + `<div class="note">${INV? `Inventario de arbolado del CIGA-UNAM (corte: ${INV.corte}).` : ''}${masDet(det)}</div>`; }
 // pinta los renglones de los espacios (al llegar el inventario o si falla) sin rehacer el resto del Resumen
 function espCompPinta(err){ const b = $('rp-esp'); if (b) b.innerHTML = espCompHtml(err); }
 // al abrir el Resumen se piden los datos del inventario, sin bloquear: la tabla muestra los km enseguida y los espacios al llegar
@@ -224,7 +224,7 @@ function renderSummary(){
     txt = sel===null
       ? `En toda la ciudad, ${pct(vCityPrioKm,vCityTotKm)} de los ${fmt0.format(vCityTotKm)} km de vialidades primarias a cargo del Gobierno Central son prioritarios. ${top2Txt(VPC.summ, vCityPrioKm)}`
       : `${selAv!==null? 'En toda la ciudad, '+pct(vCityPrioKm,vCityTotKm)+' de la red primaria es prioritaria. ' : ''}${fmt.format(vs.recsp.size)} de ${fmt.format(vs.recs.size)} tramos ${selAv!==null? (sel===null? 'de la avenida':'de la avenida en la alcaldía '+META.munNames[sel]) : 'de vialidad primaria en la alcaldía '+META.munNames[sel]}${filtroEsp? ' con '+espLista() : ''} son prioritarios (${pct(kmPrio(vs),tot)} de sus km).`;
-    // con el filtro «Espacio», las cifras de arriba son las filtradas: se dice qué cuenta y que el inventario está en curso
+    // con el filtro «Espacio», las cifras de arriba son las filtradas: se dice qué cuenta y el corte del inventario
     if (filtroEsp) txt += ' Cifras de arriba con el filtro «Espacio»: ' + espNotaVP().charAt(0).toLowerCase() + espNotaVP().slice(1);
   } else if (emptyCol){
     txt = EMPTY_MSG;

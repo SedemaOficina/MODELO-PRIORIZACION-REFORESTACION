@@ -183,7 +183,7 @@
   <div class="mapwrap">
     <div id="map" data-nombre="Mapa de prioridades de reforestación. Las flechas lo mueven; las teclas más y menos acercan y alejan. La misma información está en la lista «Dónde empezar» del panel."></div>
     <noscript><div class="sinjs">Esta herramienta necesita JavaScript para funcionar. Actívalo en la configuración del navegador y recarga la página.</div></noscript>
-    <div class="loader" id="loader"><div><div class="cabin ld-tit">Cargando frentes de manzana</div><div id="load-msg" class="ld-msg" role="status">Descargando la herramienta y sus datos (6 MB la primera vez)…</div><div class="bar indet" id="load-prog" role="progressbar" aria-label="Avance de la carga" aria-valuemin="0" aria-valuemax="100"><i id="load-bar"></i></div></div></div>
+    <div class="loader" id="loader"><div><div class="cabin ld-tit">Cargando frentes de manzana</div><div id="load-msg" class="ld-msg" role="status">Descargando la herramienta y sus datos (7 MB la primera vez)…</div><div class="bar indet" id="load-prog" role="progressbar" aria-label="Avance de la carga" aria-valuemin="0" aria-valuemax="100"><i id="load-bar"></i></div></div></div>
     <div class="mapbar">
       <button class="panel-toggle" id="panel-toggle" type="button" title="Ocultar el panel de consulta" aria-label="Ocultar el panel de consulta" aria-expanded="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
       <div class="mapsum" id="mapsum"></div>
@@ -225,7 +225,7 @@
           <label class="inv-cb"><input type="checkbox" data-inv="1" checked><i class="inv-sim tocon" aria-hidden="true"></i><span>Tocones</span><em class="inv-n" id="inv-n1"></em></label>
           <label class="inv-cb"><input type="checkbox" data-inv="2" checked><i class="inv-sim muerto" aria-hidden="true"></i><span>Árboles muertos</span><em class="inv-n" id="inv-n2"></em></label>
         </div>
-        <p class="lg-note" id="inv-nota">Inventario en curso (corte: <span id="inv-corte">septiembre de 2026</span>). Donde no hay puntos puede que aún no se haya inventariado.</p>
+        <p class="lg-note" id="inv-nota">Inventario de arbolado del CIGA-UNAM (corte: <span id="inv-corte">1 de diciembre de 2026</span>). Donde no hay puntos puede no haber espacios o faltar en el inventario.</p>
         <p class="lg-note" id="inv-avance"></p>
         <p class="lg-note inv-zoom" id="inv-zoom">Se ven al acercar el mapa a nivel de calle.</p>
         <p class="lg-note warn" id="inv-falla" role="status" hidden></p></div>
@@ -301,7 +301,7 @@
         <dt>Prioritario</dt><dd>Prioridad Muy Alta, Alta o Media: donde conviene plantar primero.</dd>
         <dt>Frente de manzana</dt><dd>Cada lado de la calle frente a una manzana; se prioriza por separado.</dd>
         <dt>Tramo</dt><dd>Parte de una calle entre dos esquinas, con su propia prioridad.</dd>
-        <dt>Espacio para plantar</dt><dd>Cepa vacante, tocón o árbol muerto del inventario de arbolado (en curso): ahí ya hubo un árbol.</dd>
+        <dt>Espacio para plantar</dt><dd>Cepa vacante, tocón o árbol muerto del inventario de arbolado: ahí ya hubo un árbol.</dd>
         <dt>Atiende</dt><dd>Quién planta: la alcaldía (calles y colonias) o el Gobierno Central (vialidades primarias).</dd>
         <dt>Servicios externos</dt><dd>Solo el fondo «Satélite» (de Esri) y los enlaces «Cómo llegar» y «Street View» (de Google Maps) conectan tu navegador con otras empresas.</dd>
       </dl>
@@ -379,7 +379,7 @@
     <p><b>Para no contar dos veces,</b> los frentes que dan a una vialidad primaria cuentan para el Gobierno Central y no para la alcaldía: <span id="m-gc-fr">—</span> frentes (<span id="m-gc-km">—</span> km). Un frente da a la avenida si va en su misma dirección (30° o menos de diferencia) y está a 18 m o menos de su línea central, o hasta a 60 m si la calle se llama igual (avenidas anchas, con camellón o laterales). Esos frentes llevan la prioridad de su tramo de vialidad primaria, la misma de las listas y descargas del Gobierno Central; la banqueta no les aplica y el filtro «Espacio» se les aplica por su tramo.</p>
     <p>El <span id="m-cov">—</span> de los kilómetros de vialidad primaria tiene manzanas al lado; el resto son puentes, entronques y vías rápidas. La meta del Gobierno Central se mide sobre los <span id="m-vp-km2">—</span> km completos.</p>
     <p><b>Banqueta.</b> Es el dato de INEGI 2020 de cada frente de manzana; por eso el filtro solo aplica a las calles de las alcaldías. En las vialidades primarias, la ficha PDF y el Resumen la dan como referencia.</p>
-    <p><b>Espacios para plantar.</b> Vienen del inventario de arbolado de CIGA-UNAM y SEDEMA, que está en curso. Cada cepa vacante, tocón o árbol muerto cuenta para el frente más cercano a 20 m o menos; en las vialidades primarias, también los del camellón a 25 m o menos de la línea central. En una cepa vacante se planta directo; un tocón hay que retirarlo antes y un árbol muerto requiere sustitución. Los espacios <b>no cambian la prioridad</b> de ninguna calle: solo muestran dónde ya hay lugar. Una calle sin espacios puede no estar inventariada todavía.</p>
+    <p><b>Espacios para plantar.</b> Vienen del inventario de arbolado del CIGA-UNAM (corte: 1 de diciembre de 2026). Cada cepa vacante, tocón o árbol muerto cuenta para el frente más cercano a 20 m o menos; en las vialidades primarias, también los del camellón a 25 m o menos de la línea central. En una cepa vacante se planta directo; un tocón hay que retirarlo antes y un árbol muerto requiere sustitución. Los espacios <b>no cambian la prioridad</b> de ninguna calle: solo muestran dónde ya hay lugar. Una calle sin espacios puede no tenerlos o no estar registrada en el inventario.</p>
     <p><b>Fundamento.</b> Las alcaldías plantan en las calles secundarias y el Gobierno de la Ciudad en las vialidades primarias y de acceso controlado; no es una atribución nueva.</p>
     <details class="fund"><summary>Ver las disposiciones legales</summary>
     <div class="tbl-wrap" tabindex="0" role="region" aria-label="Fundamento de las atribuciones"><table class="tbl">
@@ -407,12 +407,12 @@
       <li><b>No sumes kilómetros de calles con los de avenidas.</b> Las calles se miden por acera y las avenidas por su línea central; compáralas en la tabla «Alcaldía y Gobierno Central» del Resumen.</li>
       <li><b>Es un diagnóstico, no una meta.</b> Dice dónde conviene plantar, no cuántos árboles caben: el espacio, los cables y las instalaciones se revisan en sitio. Las especies nativas, el riego y el mantenimiento se acuerdan con la Secretaría.</li>
     </ul>
-    <p class="fine">Fuentes: INEGI, Características del Entorno Urbano 2020; CONAPO, Índice de marginación urbana 2020; EVALÚA CDMX, Índice de Desarrollo Social por unidad territorial; SEDEMA, temperatura superficial urbana 2024 y cobertura de copa; Sistema de Información Ambiental, modelo de priorización de frentes de manzana (noviembre de 2025); SEDEMA, capa de vialidades primarias priorizadas para reforestación (agosto de 2026); CIGA-UNAM y SEDEMA, inventario de arbolado urbano (en curso).</p>
+    <p class="fine">Fuentes: INEGI, Características del Entorno Urbano 2020; CONAPO, Índice de marginación urbana 2020; EVALÚA CDMX, Índice de Desarrollo Social por unidad territorial; SEDEMA, temperatura superficial urbana 2024 y cobertura de copa; Sistema de Información Ambiental, modelo de priorización de frentes de manzana (noviembre de 2025); SEDEMA, capa de vialidades primarias priorizadas para reforestación (agosto de 2026); CIGA-UNAM © 2026, inventario de arbolado urbano (corte: 1 de diciembre de 2026).</p>
     <button class="btn modal-back" id="info-back" type="button">Volver al mapa</button>
   </div>
 </div>
-<script src="config.js?v=066ba85c94"></script>
+<script src="config.js?v=22c19f6ed5"></script>
 <script src="libs/deck.js?v=39eac2ebde"></script>
 <script src="libs/pako.js?v=f0b2d4965e"></script>
-<script src="app.js?v=699e4a7dd0"></script>
+<script src="app.js?v=c5590ccd1f"></script>
 </body></html>

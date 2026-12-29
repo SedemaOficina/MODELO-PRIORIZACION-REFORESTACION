@@ -6,7 +6,7 @@
 // regla del camellón):
 //  · el archivo espacios_vp.bin y sus cifras de control;
 //  · Gobierno Central en la ciudad y en Iztapalapa con cada combinación del filtro (km de vialidad prioritaria y tramos), la etiqueta, el
-//    resumen del mapa, el aviso del inventario en curso y «e=» en la dirección con «r=gc»;
+//    resumen del mapa, el aviso del corte del inventario y «e=» en la dirección con «r=gc»;
 //  · Excel de tramos y de avenidas, GeoJSON, KML, ficha de vialidades y ficha de avenida con el filtro (solo esas partes, y lo declaran);
 //  · «Avenidas con más cepas vacantes» (número, ceros al final, nota del corte, carga diferida con aviso, falla y reintento);
 //  · ficha de un tramo con sus conteos y ficha de un punto del camellón;
@@ -76,7 +76,7 @@ function comparaAv(filas, exp) { const malas = [];
 const kpiVP = (kp, exp) => kp.length > 0 && kp[0].v.replace(/\s+/g, '').startsWith(L.kmTxt(exp.kmp)) && (exp.recsp.size >= 10000 || L.numEs(kp[2].v) === exp.recsp.size);
 // las tres cifras de la ficha (km prioritarios, porcentaje y tramos prioritarios) salen seguidas en el texto del PDF
 const kpiPdf = (t, e) => new RegExp(`${L.kmTxt(e.kmp)} ${L.kmUn(e.kmp)} [\\d.,]+ % ${L.fN.format(e.recsp.size)} `).test(t) && t.includes(`tramos prioritarios, de los ${L.fN.format(e.recs.size)} tramos`);
-const NOTA_AV = `Cuenta solo lo inventariado hasta ${RES.corte} (inventario en curso): una avenida con 0 puede no estar inventariada todavía.`;
+const NOTA_AV = `Cuenta solo lo registrado en el inventario de arbolado (corte: ${RES.corte}): una avenida con 0 puede no tener cepas vacantes o no estar registrada.`;
 
 // distancia (m) de un punto a una polilínea en grados (en metros con KX, KY, como 9_inventario_espacios.py)
 function distLinea(px, py, pts) { if (pts.length < 4) return Math.hypot(px - pts[0] * KX, py - pts[1] * KY); let d = Infinity;
@@ -171,9 +171,9 @@ function docsDe(ref) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-a
     quedo = m; const e = await L.estado(page), exp = vpCalc(BV, m, enIzt); cifras.izt[codigo(m)] = exp;
     const a = await aviso();
     const bien = kpiVP(e.kpis, exp) && e.kpisTxt.includes(`solo tramos con ${lista(m)} (inventario de arbolado)`) && e.mapsum.includes(`· con ${lista(m)}`) && new URL(e.url).searchParams.get('e') === codigo(m) && new URL(e.url).searchParams.get('r') === 'gc'
-      && a.vis && a.t === `El filtro solo incluye lo inventariado hasta ${RES.corte} (inventario en curso); en esta alcaldía van ${L.fN.format(RES.por_alcaldia[M.muns[IZT]].registros)} registros.` && e.nota.includes('Cifras de arriba con el filtro «Espacio»') && e.nota.includes('camellón');
+      && a.vis && a.t === `El filtro solo incluye lo registrado en el inventario de arbolado (corte: ${RES.corte}); en esta alcaldía hay ${L.fN.format(RES.por_alcaldia[M.muns[IZT]].registros)} registros.` && e.nota.includes('Cifras de arriba con el filtro «Espacio»') && e.nota.includes('camellón');
     if (!bien) malasI.push(`${codigo(m)}: ${e.kpis[0] && e.kpis[0].v} / ${e.kpis[2] && e.kpis[2].v} vs ${L.kmTxt(exp.kmp)} / ${exp.recsp.size} · ${a.t}`); }
-  ok('Gobierno Central en Iztapalapa, con las casillas en las siete combinaciones: km, tramos, etiqueta, resumen del mapa, nota, aviso del inventario en curso y «e=» con «r=gc» = recálculo propio', malasI.length === 0,
+  ok('Gobierno Central en Iztapalapa, con las casillas en las siete combinaciones: km, tramos, etiqueta, resumen del mapa, nota, aviso del corte del inventario y «e=» con «r=gc» = recálculo propio', malasI.length === 0,
     malasI.join(' | ') || Object.entries(cifras.izt).map(([k, v]) => `${k} ${v.kmp.toFixed(1)} km/${v.recsp.size}`).join(' · '));
   { // barras por prioridad con «Cepa vacante» (la leyenda dice los mismos km)
     for (let t = 0; t < 3; t++) if (((7 ^ 1) >> t) & 1) await clicEsp(t);
@@ -245,7 +245,7 @@ function docsDe(ref) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-a
       malas.slice(0, 3).join(' | ') || `${exp.length} avenidas · ${exp.slice(0, 3).map(x => `${x.n} ${x.cv}`).join(', ')}`);
     ok('Iztapalapa: las avenidas sin cepas en lo prioritario van al final y lo dicen («sin cepas…»); nota del corte en «Más detalles»', (c0 < 0 || (c0 > 0 && filas.slice(c0).every(r => /^sin cepas/.test(cepasDe(r.t))))) && filas.slice(0, c0 < 0 ? filas.length : c0).every(r => /^\d/.test(cepasDe(r.t))) && (await nota(page)).includes(NOTA_AV),
       c0 < 0 ? 'todas tienen cepas' : `${exp.length - c0} sin cepas, desde el renglón ${c0 + 1}`); }
-  { await orden(page, 'av'); ok('la nota del corte aparece solo con el orden por cepas', !(await nota(page)).includes('inventariado') && !(await L.estado(page)).lista.some(l => /cepa/.test(l.t))); }
+  { await orden(page, 'av'); ok('la nota del corte aparece solo con el orden por cepas', !(await nota(page)).includes('registrado en el inventario') && !(await L.estado(page)).lista.some(l => /cepa/.test(l.t))); }
   // toda la ciudad, y con el filtro «Tocón»
   { await ir(page, '&r=gc'); await tabIni(page); const ops = await opciones(page); await orden(page, 'avcv');
     const exp = avCepas(BV, CNT, 0, null), e = await L.estado(page), malas = comparaAv(e.lista, exp); top.cdmx = exp.slice(0, 5);
@@ -270,7 +270,7 @@ function docsDe(ref) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-a
     const t1 = await ficha(conPuntos[0]), esp = conPuntos[1].map((n, t) => tipoTxt(n, t)).join(' · ');
     ok('ficha de un tramo: dice cuántas cepas vacantes, tocones y árboles muertos tiene (aunque el archivo llegue después de abrirla)', t1.includes('Espacios para plantar') && t1.includes(esp) && t1.includes('en sus frentes y en el camellón'), `parte ${conPuntos[0]} (${M.vp.nomenclat[D.VP[conPuntos[0]].nom]}): ${esp}`);
     const t2 = await ficha(sinPuntos);
-    ok('ficha de un tramo sin puntos: «Ninguno registrado» con el corte', t2.includes(`Ninguno registrado hasta ${RES.corte}`), t2.slice(0, 160));
+    ok('ficha de un tramo sin puntos: «Ninguno registrado» con el corte', t2.includes(`Ninguno registrado en el inventario (corte: ${RES.corte})`), t2.slice(0, 160));
     await page.keyboard.press('Escape');
     // punto del camellón (Iztapalapa): su avenida, «a cargo del Gobierno Central», prioridad del tramo
     const pc = INV[M.muns[IZT]].P.find(p => p.fr < 0 && p.vp >= 0), pg = INV[M.muns[IZT]].P.find(p => p.fr >= 0 && D.F[p.fr].gc && D.F[p.fr].vp >= 0);
@@ -313,29 +313,24 @@ function docsDe(ref) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-a
     const s = await m.evaluate(() => { const det = document.querySelector('#ini-note details.mas'), w = innerWidth;
       const ks = [...document.querySelectorAll('#ini-list li .k')].map(k => ({ r: k.getBoundingClientRect().right, corta: k.scrollWidth > k.clientWidth + 1 }));
       const lis = [...document.querySelectorAll('#ini-list li')].map(li => li.getBoundingClientRect().right), sel = document.getElementById('ini-orden').getBoundingClientRect();
-      return { plegada: !!det && !det.open && det.textContent.includes('inventariado'), desborde: document.documentElement.scrollWidth - w, cabe: lis.length > 0 && Math.max(...lis) <= w + 0.5 && ks.every(k => k.r <= w + 0.5 && !k.corta) && sel.right <= w + 0.5, n: lis.length }; });
+      return { plegada: !!det && !det.open && det.textContent.includes('registrado en el inventario'), desborde: document.documentElement.scrollWidth - w, cabe: lis.length > 0 && Math.max(...lis) <= w + 0.5 && ks.every(k => k.r <= w + 0.5 && !k.corta) && sel.right <= w + 0.5, n: lis.length }; });
     ok('celular de 390 px, avenidas por cepas: la nota del corte queda plegada y lista, números y selector caben sin desbordar', s.plegada && s.desborde <= 0 && s.cabe, JSON.stringify(s));
     await mc.close(); }
 
-  // ---------- 11) comparación con la versión anterior (v1.23) ----------
+  // ---------- 11) comparación con la versión anterior (v1.23), con el inventario vigente en las dos ----------
   const REF = process.env.REF_ANTERIOR || '67668b9';
   // REF_ANTERIOR=no acorta la prueba mientras se trabaja, pero lo que no se comparó no cuenta como aprobado (A1-04): la prueba falla
   if (REF === 'no') ok('comparación con la versión anterior', false, 'no se verificó: REF_ANTERIOR=no');
   else {
-    let ANT = null; try { ANT = docsDe(REF); } catch (e) { ok(`se obtiene docs/ de la versión anterior (${REF}) desde Git`, false, String(e.message || e).slice(0, 160)); }
+    let ANT = null; try { ANT = docsDe(REF); L.ponInventario(ANT); } catch (e) { ok(`se obtiene docs/ de la versión anterior (${REF}) desde Git`, false, String(e.message || e).slice(0, 160)); }
     if (ANT) {
-      // los puntos del inventario conservan coordenadas, tipo, clave y frente asignado
-      { const malos = []; for (const cve of M.muns) { const a = leeInv(ANT, cve).P, b = INV[cve].P;
-          if (a.length !== b.length || a.some((p, k) => p.x !== b[k].x || p.y !== b[k].y || p.t !== b[k].t || p.fr !== b[k].fr || p.clave !== b[k].clave)) malos.push(cve); }
-        const fA = fs.readFileSync(path.join(ANT, 'datos', 'inventario', RES.frentes_con_espacio.archivo)), fB = fs.readFileSync(path.join(L.DOCS, 'datos', 'inventario', RES.frentes_con_espacio.archivo));
-        ok(`los puntos del inventario conservan coordenadas, tipo, clave y frente asignado, y espacios_frentes.bin es el mismo que en ${REF}`, !malos.length && zlib.gunzipSync(fA).equals(zlib.gunzipSync(fB)), malos.join(', ') || `${todos.length} puntos`); }
       const sAnt = await L.servidor(0, ANT); const errAnt = [];
       const pA = await L.abrir(browser, sAnt.url + '?modo=ligero#nomap', {}, errAnt), pN = await L.abrir(browser, base + '#nomap', {}, errores);
       const irA = async (p, url) => { await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('#loader[hidden]', { state: 'attached' }); await p.waitForTimeout(700); await p.evaluate(() => { const t = document.getElementById('tab-res'); if (t) t.click(); }); };
       // v1.27: del Resumen se comparan las cifras sin sus rótulos (cambiaron a propósito); en el orden por cepas, lo que la versión anterior
       // listaba, en el mismo orden y con sus cifras (la v1.27 agrega el total de cada renglón y, al final, lo que no tiene km prioritarios)
       const CAMPOS = ['titulo', 'kpis', 'bars', 'bars2Vis', 'bars2', 'nota', 'alcinfo', 'colinfo', 'avinfo', 'mapsum', 'listTitle', 'listCount', 'lista', 'dl', 'dlStatus', 'leyenda', 'lgScope', 'legendVp', 'capas'];
-      const quitaVer = s => String(s).replace(/Versión \d+\.\d+[^.]*\./g, 'Versión X.').replace(/_\d{8}\./g, '.');
+      const quitaVer = s => String(s).replace(/Versión \d+(\.\d+)+[^.]*\./g, 'Versión X.').replace(/_\d{8}\./g, '.');
       const compara = async (q, accion, cepas) => { await irA(pA.page, sAnt.url + '?modo=ligero' + q + '#nomap'); await irA(pN.page, base + q + '#nomap');
         if (accion) { await accion(pA.page); await accion(pN.page); }
         const a = L.comparable(await L.estado(pA.page)), b = L.comparable(await L.estado(pN.page)); if (cepas) b.lista = b.lista.slice(0, a.lista.length);

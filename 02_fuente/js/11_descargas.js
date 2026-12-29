@@ -52,7 +52,7 @@ const NOTAS_COMUNES = [
   'De lo prioritario se reportan los kilómetros de frente sin arbolado y los que además tienen banqueta. «Sin arbolado» es la clase del modelo; «con banqueta» es el registro de INEGI 2020 y no garantiza espacio de plantación.',
   'El Índice de Desarrollo Social y la población en pobreza corresponden a la unidad territorial de EVALÚA CDMX en la que se ubica la colonia, no a la colonia; no deben sumarse entre colonias.'
 ];
-const FUENTES = 'Fuentes: INEGI, Características del Entorno Urbano 2020 (frentes de manzana); SEDEMA, modelo de priorización de frentes de manzana, Sistema de Información Ambiental (noviembre de 2025); SEDEMA, capa de vialidades primarias priorizadas para reforestación (agosto de 2026); EVALÚA CDMX, Índice de Desarrollo Social por unidad territorial; CONAPO, índice de marginación urbana 2020 (criterio de rezago social del modelo vigente); catálogo de colonias SEDEMA-SIA.' + (INV? ` Espacios para plantar (cepas vacantes, tocones y árboles muertos): ${INV.fuente}, en curso; corte: ${INV.corte}.` : '');
+const FUENTES = 'Fuentes: INEGI, Características del Entorno Urbano 2020 (frentes de manzana); SEDEMA, modelo de priorización de frentes de manzana, Sistema de Información Ambiental (noviembre de 2025); SEDEMA, capa de vialidades primarias priorizadas para reforestación (agosto de 2026); EVALÚA CDMX, Índice de Desarrollo Social por unidad territorial; CONAPO, índice de marginación urbana 2020 (criterio de rezago social del modelo vigente); catálogo de colonias SEDEMA-SIA.' + (INV? ` Espacios para plantar (cepas vacantes, tocones y árboles muertos): ${INV.fuente}; corte: ${INV.corte}.` : '');
 const DIC = {
   frentes: { titulo:'Frente por frente', contenido:'Un renglón por frente de manzana con prioridad Muy Alta, Alta o Media a cargo de la alcaldía.',
     cols:[10,11,30,16,13,28,28,7,16,18,26,14,18,20,11,20,11,11],
@@ -294,7 +294,7 @@ function espCampos(que){ const d = INV.dist, dv = INV.vp.dist;
     ['arboles_muertos', `Árboles muertos del inventario de arbolado ${donde}. Requieren sustitución.`, 'Entero']]; }
 // renglón del diccionario: fuente, corte y regla de asignación, o por qué no vienen las columnas
 const espFilaDic = esp => [ESP_FILA, esp.ok
-  ? `Columnas cepas_vacantes, tocones y arboles_muertos. Fuente: Inventario de arbolado de la Ciudad de México, CIGA-UNAM y SEDEMA; en curso. Corte: ${INV.corte}. Regla de asignación: cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje. Un 0 puede ser un lugar que aún no se ha inventariado.`
+  ? `Columnas cepas_vacantes, tocones y arboles_muertos. Fuente: ${INV.fuente}. Corte: ${INV.corte}. Regla de asignación: cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje. Un 0 puede ser un lugar sin espacios o que no está registrado en el inventario.`
   : esp.unico? 'Esta copia (archivo único) no trae el inventario: sin columnas de espacios' : esp.tarde? `El inventario no llegó en ${ESP_ESPERA/1000} segundos: sin columnas de espacios` : 'No se pudo cargar el inventario: sin columnas de espacios'];
 // aviso en pantalla cuando el archivo salió sin las columnas (solo si sí se entregó)
 function espAvisoDescarga(esp){ const st = $('dl-status'); if (esp.ok || !/^Descargado/.test(st.textContent)) return;
@@ -395,7 +395,7 @@ const geoVp = (i, conEsp) => ({ id_tramo:VP.rec[i], prioridad:META.prio[VP.prio[
 const geoConFr = () => respOn.alc && sel!==null, geoConVp = () => respOn.gc && selCol===null;
 // al final, la frase de los espacios para plantar: fuente, corte y regla, o por qué no vienen las propiedades
 const geoEspTxt = esp => !esp? '' : esp.ok
-  ? ` Propiedades cepas_vacantes, tocones y arboles_muertos: Inventario de arbolado de la Ciudad de México, CIGA-UNAM y SEDEMA; en curso, corte: ${INV.corte}. Cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje.`
+  ? ` Propiedades cepas_vacantes, tocones y arboles_muertos: ${INV.fuente}; corte: ${INV.corte}. Cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje.`
   : esp.unico? ' Esta copia (archivo único) no trae el inventario: sin propiedades de espacios (cepas_vacantes, tocones, arboles_muertos).'
   : esp.tarde? ` El inventario no llegó en ${ESP_ESPERA/1000} segundos: sin propiedades de espacios (cepas_vacantes, tocones, arboles_muertos).` : ' No se pudo cargar el inventario: sin propiedades de espacios (cepas_vacantes, tocones, arboles_muertos).';
 const ambitoGeoBase = () => selCol!==null? `Colonia ${colNombre(selCol)}, ${META.munNames[sel]}` : selAv!==null? VPC.nomenclat[selAv] + (sel!==null? ', '+META.munNames[sel] : '') : sel!==null? META.munNames[sel] : 'Ciudad de México';

@@ -231,7 +231,7 @@ const enTerritorio = i => selCol!==null ? F.col[i]===selCol : (sel===null || F.m
 // Espacio: frentes con al menos un punto del inventario de arbolado (a 20 m o menos) de los tipos elegidos. filtroEsp guarda los tipos en
 // bits (1 cepa vacante, 2 tocón, 4 árbol muerto; 0 = sin filtro); ESP_FR (Uint8Array de N) trae los tipos de cada frente y lo carga
 // espCargar() (05_inventario.js) la primera vez que se pide el filtro: filtroEsp solo cambia cuando ESP_FR ya está. Igual que la banqueta,
-// forma parte del filtro único y se combina con ella. El inventario está en curso: donde no hay puntos puede que aún no se haya inventariado.
+// forma parte del filtro único y se combina con ella. Donde no hay puntos puede no haber espacios o faltar en el inventario.
 // ESP_CV (Uint16Array de N), del mismo archivo, trae las cepas vacantes de cada frente: las cuenta el orden «más cepas vacantes» de
 // «Dónde empezar» (09_listados.js) en los frentes que pasan enAmbito(i): las de los prioritarios ordenan y las de cualquier prioridad dan el total del renglón.
 // ESP_FRN (Uint16Array de 3·N), también de ese archivo, trae cuántas cepas vacantes, tocones y árboles muertos tiene cada frente: las
@@ -809,7 +809,7 @@ function colArea(i){ let a=COL_AREA.get(i); if (a===undefined){ a=0; for(const c
 // ¿hay que volver a acomodar los nombres? (otro paso de zoom, o la vista se alejó de donde se acomodaron)
 const etqDesfasado = vs=> (ETQ_Z!==null && Math.round(vs.zoom/ETQ_PASO)*ETQ_PASO!==ETQ_Z) || lblDesfasado(vs);
 
-// Espacios para plantar: cepas vacantes, tocones y árboles muertos del inventario de arbolado (CIGA-UNAM y SEDEMA).
+// Espacios para plantar: cepas vacantes, tocones y árboles muertos del inventario de arbolado (CIGA-UNAM).
 // Es una capa de oportunidad ENCIMA del modelo: no cambia ninguna prioridad, cifra, lista ni descarga. Cada punto trae el frente de
 // manzana más cercano (a 20 m o menos), del que toma calle, colonia, alcaldía y prioridad para su ficha.
 // Aparte, el filtro «Espacio» (07_leyenda_y_capas.js, filtroEsp en 03_estado.js) sí acota cifras, listas y descargas cuando la persona lo
@@ -819,7 +819,7 @@ const etqDesfasado = vs=> (ETQ_Z!==null && Math.round(vs.zoom/ETQ_PASO)*ETQ_PASO
 // a cargo del Gobierno Central o en el camellón; los puntos del camellón traen en su archivo la parte de vialidad (p.vp) para su ficha.
 // Datos en datos/inventario/ (03_procesamiento_datos/9_inventario_espacios.py): un archivo por alcaldía que se pide al acercar el mapa
 // (desde INV_Z; en modo ligero, desde INV_Z_LIGERO) y solo de las alcaldías a la vista, como las manzanas del fondo propio.
-// window.SIA_INVENTARIO (config.js) trae la huella de cada archivo, el corte, los puntos por tipo y el avance del inventario por alcaldía.
+// window.SIA_INVENTARIO (config.js) trae la huella de cada archivo, el corte, los puntos por tipo y los registros del inventario por alcaldía («avance»).
 // El archivo único no lo trae: allí la sección del panel de capas lo dice. Si config.js lo trae con otra forma (B5-01), la herramienta
 // abre igual, sin inventario, y lo dice.
 const esObj = x => !!x && typeof x==='object' && !Array.isArray(x), tres = x => Array.isArray(x) && x.length===3 && x.every(Number.isFinite);
@@ -854,8 +854,8 @@ async function invLeer(cve){ const n = 'inv_' + cve + '.bin', v = INV.v[n]; if (
     P[i] = {lon:x/INV_ESCALA, lat:y/INV_ESCALA, t, fr:fr-1, pre, uga, num, a:cve, vp: vp>=0 && vp<NV? vp : -1}; }
   if (rv.pos()!==b.length) throw new Error(n + ': sobran bytes');
   return P; }
-// clave del inventario (AAA-000-0000): las letras vienen como número en base 26
-const invClave = p => String.fromCharCode(65+Math.floor(p.pre/676), 65+Math.floor(p.pre/26)%26, 65+p.pre%26) + '-' + String(p.uga).padStart(3,'0') + '-' + String(p.num).padStart(4,'0');
+// clave del inventario (AAA-000-00000): las letras vienen como número en base 26
+const invClave = p => String.fromCharCode(65+Math.floor(p.pre/676), 65+Math.floor(p.pre/26)%26, 65+p.pre%26) + '-' + String(p.uga).padStart(3,'0') + '-' + String(p.num).padStart(5,'0');
 // aviso de una falla: por la conexión o por el archivo (dañado o no entregado), con «Reintentar» (B5-02)
 function invAviso(e){ const n = $('inv-falla'); if (!n) return; n.hidden = false;
   if (e && e.sesion){ avisoSesion(n); return; }
@@ -918,14 +918,13 @@ function invHtml(p, compact){ const ti = INV_TIPOS[p.t], fr = p.fr, hay = fr>=0 
     <dt>Coordenadas</dt><dd>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</dd></dl>
     <div class="cardnote">${INV.fuente}, corte: ${INV.corte}. Confirma en sitio antes de plantar: el inventario se hizo con imágenes de calle.</div>
     ${fieldActs(p.lat, p.lon)}`; }
-// ---------- sección del panel de capas: casillas, conteos y avance del inventario ----------
+// ---------- sección del panel de capas: casillas, conteos y registros del inventario ----------
 function invNota(){ if (!INV) return; const cve = sel!==null? META.muns[sel] : null, todas = Object.values(INV.n);
   const n = cve? (INV.n[cve] || [0,0,0]) : [0,1,2].map(t=> todas.reduce((s,a)=>s+a[t], 0));
   INV_TIPOS.forEach((_, k)=>{ const e = $('inv-n'+k); if (e) e.textContent = fmt.format(n[k]); });
-  const av = Object.entries(INV.avance).sort((a,b)=>a[1]-b[1]), nom = c=> META.munNames[munIndex[c]];
   $('inv-avance').textContent = cve
-    ? `En esta alcaldía van ${fmt.format(INV.avance[cve]||0)} registros del inventario (árboles, cepas, tocones y árboles muertos).`
-    : `En toda la ciudad van ${fmt.format(av.reduce((s,a)=>s+a[1], 0))} registros del inventario. El avance es desigual: de ${fmt.format(av[0][1])} en ${nom(av[0][0])} a ${fmt.format(av[av.length-1][1])} en ${nom(av[av.length-1][0])}.`; }
+    ? `En esta alcaldía hay ${fmt.format(INV.avance[cve]||0)} registros del inventario (árboles, cepas, tocones y árboles muertos).`
+    : `En toda la ciudad hay ${fmt.format(Object.values(INV.avance).reduce((s,a)=>s+a, 0))} registros del inventario (árboles, cepas, tocones y árboles muertos).`; }
 function invReinicia(){ for (let t=0;t<3;t++) invOn[t] = true; document.querySelectorAll('#inv-sec input[data-inv]').forEach(c=>{ c.checked = true; }); }
 if (!INV){ const s = $('inv-sec'); if (s){ s.querySelectorAll('.inv-casillas, #inv-nota, #inv-zoom').forEach(e=>{ e.hidden = true; });
   $('inv-avance').textContent = window.SIA_DATOS? 'Los espacios para plantar no están disponibles en esta copia de la herramienta. Avisa al Sistema de Información Ambiental.'
@@ -965,12 +964,12 @@ function espCargar(){ if (!INV) return Promise.reject(new Error('Esta copia no t
   if (!ESP_P) ESP_P = Promise.all([espLeer(), espLeerVP()]).then(([d, v])=>{ ESP_FR = d.A; ESP_CV = d.CV; ESP_FRN = d.C; ESP_VP = v.A; ESP_VPN = v.C; return d; }, e=>{ ESP_P = null; throw e; });
   return ESP_P; }
 // lo que declaran el Excel, el GeoJSON y el KML cuando el filtro está activo
-const espNota = ()=> `Solo frentes con al menos un punto de ${espLista()} a ${INV.dist} m o menos, según el ${INV.fuente}, corte: ${INV.corte}. El inventario está en curso: un frente sin puntos puede no haberse inventariado aún.`;
+const espNota = ()=> `Solo frentes con al menos un punto de ${espLista()} a ${INV.dist} m o menos, según el ${INV.fuente}, corte: ${INV.corte}. Un frente sin puntos puede no tener espacios o no estar registrado en el inventario.`;
 // lo mismo para las vialidades primarias (Excel de tramos y de avenidas, GeoJSON, KML, fichas y Resumen del Gobierno Central)
-const espNotaVP = ()=> `Solo tramos de vialidad primaria con al menos un punto de ${espLista()}: en sus frentes de manzana a cargo del Gobierno Central (a ${INV.dist} m o menos) o en el camellón (puntos sin frente de manzana a ${INV.vp.dist} m o menos del eje del tramo), según el ${INV.fuente}, corte: ${INV.corte}. El inventario está en curso: un tramo sin puntos puede no haberse inventariado aún.`;
+const espNotaVP = ()=> `Solo tramos de vialidad primaria con al menos un punto de ${espLista()}: en sus frentes de manzana a cargo del Gobierno Central (a ${INV.dist} m o menos) o en el camellón (puntos sin frente de manzana a ${INV.vp.dist} m o menos del eje del tramo), según el ${INV.fuente}, corte: ${INV.corte}. Un tramo sin puntos puede no tener espacios o no estar registrado en el inventario.`;
 // ficha de una parte de vialidad primaria: cuántos espacios para plantar cuentan para ella (null mientras no llega el archivo)
 const espVpTxt = i => { if (!ESP_VPN) return null; const c = [0,1,2].map(t=> ESP_VPN[3*i+t]);
-  return !c.some(Boolean)? `Ninguno registrado hasta ${INV.corte} (inventario en curso)`
+  return !c.some(Boolean)? `Ninguno registrado en el inventario (corte: ${INV.corte})`
     : c.map((v, t)=> fmt.format(v) + ' ' + (v===1? INV_TIPOS[t].n : INV_TIPOS[t].pl).toLowerCase()).join(' · ') + ` · en sus frentes y en el camellón; corte: ${INV.corte}`; };
 // al abrir la ficha de un tramo sin el archivo, se pide y el renglón se completa al llegar (la ficha no se vuelve a armar: no pierde el foco)
 function espFichaVP(i){ if (!INV || ESP_VPN) return;
@@ -1284,13 +1283,13 @@ function setEspacio(m){ m = INV? (m & 7) : 0; espQuiero = m; espBotones();
   if (filtroEsp===m){ espAviso(); return; }
   filtroEsp = m; espAviso(); highlight = null; hideCard(); refresh(); }   // como con la banqueta, la calle resaltada se suelta
 espBtns.forEach(b=>{ b.onclick = ()=> setEspacio(espQuiero ^ (1<<+b.dataset.esp)); });
-// aviso bajo la fila mientras el filtro está activo: el inventario está en curso (corte y registros de la alcaldía consultada)
+// aviso bajo la fila mientras el filtro está activo: corte del inventario y registros de la alcaldía consultada
 function espAviso(estado){ const n = $('esp-aviso'); if (!n) return; n.classList.toggle('warn', !!(estado && estado!=='carga'));
   if (estado==='carga'){ n.hidden = false; n.textContent = 'Cargando el inventario de arbolado…'; return; }
   if (estado){ n.hidden = false; if (estado.sesion) avisoSesion(n); else n.textContent = 'No fue posible cargar el inventario de arbolado para el filtro (revisa la conexión a internet).'; return; }
   n.hidden = !filtroEsp; if (n.hidden){ n.textContent = ''; return; }
   const cve = sel!==null? META.muns[sel] : null, reg = cve? (INV.avance[cve]||0) : Object.values(INV.avance).reduce((s,a)=>s+a, 0);
-  n.textContent = `El filtro solo incluye lo inventariado hasta ${INV.corte} (inventario en curso); ${cve? 'en esta alcaldía' : 'en toda la ciudad'} van ${fmt.format(reg)} registros.`; }
+  n.textContent = `El filtro solo incluye lo registrado en el inventario de arbolado (corte: ${INV.corte}); ${cve? 'en esta alcaldía' : 'en toda la ciudad'} hay ${fmt.format(reg)} registros.`; }
 function espReinicia(){ espQuiero = filtroEsp = 0; espBotones(); espAviso(); }
 if (!INV) $('esp-row').hidden = true;
 
@@ -1415,13 +1414,13 @@ function compHtml(){
   const grupo = t => `<tr class="grupo"><th scope="colgroup" colspan="4">${t}</th></tr>`;
   let h = `<table class="reparto"><thead><tr><td></td><th scope="col">${sel===null? 'Alcaldías' : 'Alcaldía'}</th><th scope="col">Gobierno Central</th><th scope="col">Total</th></tr></thead>
     <tbody>${grupo('Km de frente de manzana')}${fila('Prioritario', sumPrio(R.km[0]), sumPrio(R.km[1]))}${fila('De lo prioritario, sin arbolado', sumPrio(R.sa[0]), sumPrio(R.sa[1]), 'sub')}${fila('Todos los frentes', sum(R.km[0]), sum(R.km[1]))}</tbody>`;
-  if (INV) h += `<tbody>${grupo('Espacios para plantar (inventario en curso)')}</tbody><tbody id="rp-esp">${espCompHtml()}</tbody>`;
+  if (INV) h += `<tbody>${grupo('Espacios para plantar')}</tbody><tbody id="rp-esp">${espCompHtml()}</tbody>`;
   h += '</table>';
   const det = ['Los km de frente de manzana cuentan cada acera por separado; no se suman con los km de vialidad primaria del Gobierno Central, que se miden sobre el eje.',
     'Prioritario reúne las prioridades Muy Alta, Alta y Media; «sin arbolado» es la clase del modelo. Los frentes del Gobierno Central llevan la prioridad de su tramo de vialidad primaria.',
     INV? `Los espacios para plantar son los puntos del ${INV.fuente}: a la alcaldía le cuentan los de sus frentes de manzana (a ${INV.dist} m o menos) y al Gobierno Central, los de sus frentes y los del camellón (a ${INV.vp.dist} m o menos del eje de una vialidad primaria).${selCol!==null? ' En una colonia, del Gobierno Central cuentan solo los de sus frentes: el camellón no se asigna a una colonia.' : ''} ${espSinContar()}` : '',
     hayFiltro()? `Con los filtros activos, cuentan solo los frentes y los tramos que pasan.${filtroBanq!=='todas'? ' La banqueta solo filtra las calles de las alcaldías.' : ''}${filtroEsp? ' Del Gobierno Central cuentan sus tramos con ' + espLista() + ', en sus frentes o en el camellón.' : ''}` : ''].filter(Boolean).join(' ');
-  return h + `<div class="note">${INV? `Inventario en curso (corte: ${INV.corte}).` : ''}${masDet(det)}</div>`; }
+  return h + `<div class="note">${INV? `Inventario de arbolado del CIGA-UNAM (corte: ${INV.corte}).` : ''}${masDet(det)}</div>`; }
 // pinta los renglones de los espacios (al llegar el inventario o si falla) sin rehacer el resto del Resumen
 function espCompPinta(err){ const b = $('rp-esp'); if (b) b.innerHTML = espCompHtml(err); }
 // al abrir el Resumen se piden los datos del inventario, sin bloquear: la tabla muestra los km enseguida y los espacios al llegar
@@ -1558,7 +1557,7 @@ function renderSummary(){
     txt = sel===null
       ? `En toda la ciudad, ${pct(vCityPrioKm,vCityTotKm)} de los ${fmt0.format(vCityTotKm)} km de vialidades primarias a cargo del Gobierno Central son prioritarios. ${top2Txt(VPC.summ, vCityPrioKm)}`
       : `${selAv!==null? 'En toda la ciudad, '+pct(vCityPrioKm,vCityTotKm)+' de la red primaria es prioritaria. ' : ''}${fmt.format(vs.recsp.size)} de ${fmt.format(vs.recs.size)} tramos ${selAv!==null? (sel===null? 'de la avenida':'de la avenida en la alcaldía '+META.munNames[sel]) : 'de vialidad primaria en la alcaldía '+META.munNames[sel]}${filtroEsp? ' con '+espLista() : ''} son prioritarios (${pct(kmPrio(vs),tot)} de sus km).`;
-    // con el filtro «Espacio», las cifras de arriba son las filtradas: se dice qué cuenta y que el inventario está en curso
+    // con el filtro «Espacio», las cifras de arriba son las filtradas: se dice qué cuenta y el corte del inventario
     if (filtroEsp) txt += ' Cifras de arriba con el filtro «Espacio»: ' + espNotaVP().charAt(0).toLowerCase() + espNotaVP().slice(1);
   } else if (emptyCol){
     txt = EMPTY_MSG;
@@ -1677,7 +1676,7 @@ let iniOrden = 'kmp', iniN = 10;
 // cualquier prioridad, y lo que no tiene km prioritarios pero sí cepas va al final.
 // Necesita espacios_frentes.bin: se baja la primera vez que se elige (espCargar); mientras llega, la lista sigue con el orden anterior y un
 // aviso dice que está cargando. El archivo único no trae el inventario y no lo ofrece. La vista «Alcaldías» de la ciudad no se ordena por
-// cepas: el inventario avanza muy distinto en cada alcaldía y ese orden diría más del avance del inventario que de dónde plantar.
+// cepas (decisión de cuando el inventario era un avance muy distinto en cada alcaldía).
 const INI_CV = new Set(['cv', 'callescv', 'avcv']);
 let iniPend = null;   // orden por cepas pedido mientras baja el archivo
 // la vista que muestra la lista: la elegida si existe en este ámbito; sin las cepas cargadas no hay números que mostrar y queda la primera
@@ -1691,7 +1690,7 @@ const cepasTxt = (cv, cvt) => { const n = (v, t) => (fmt.format(v) + ' ' + t).re
   return cv? n(cv, `cepa${cv===1? '' : 's'} vacante${cv===1? '' : 's'}`) + (cvt && cvt!==cv? ' · ' + n(cvt, 'en total') : '')   // si el total es igual, no se repite
     : cvt? 'sin cepas en lo prioritario · ' + n(cvt, 'en total') : 'sin cepas registradas'; };
 const cepasK = (cv, cvt) => `<span class="cep">${cepasTxt(cv, cvt)}</span>`;
-const cepasNota = que => `Cuenta solo lo inventariado hasta ${INV.corte} (inventario en curso): ${que} con 0 puede no estar inventariada todavía.`;
+const cepasNota = que => `Cuenta solo lo registrado en el inventario de arbolado (corte: ${INV.corte}): ${que} con 0 puede no tener cepas vacantes o no estar registrada.`;
 // opciones de «Mostrar»: cortas, para que la lista desplegable no se salga del panel en el celular
 const INI_VISTA = {
   kmp: { op:'Colonias · más km prioritarios', tit:'por kilómetros de frente prioritario', val:s=>s.kmp, nota:'Prioritario = prioridades Muy Alta, Alta y Media. Selecciona una colonia para ver sus calles.' },
@@ -1731,7 +1730,7 @@ function filasColonias(ul, ord){
   $('ini-count').textContent = `${fmt.format(items.length)} colonia${items.length===1?'':'s'}, ${o.tit}`;
   // los frentes sin colonia se explican en el Resumen (nota de las barras); aquí no se repite
   iniNota(o.nota, cv? cepasDet('la colonia', 'frentes') + ' ' + cepasNota('una colonia') : '');
-  if(!items.length) return iniVacio(ul, filtroEsp? `Ninguna colonia de este ámbito tiene frentes ${cv? '' : 'prioritarios '}con ${espLista()} inventariados hasta ahora. El inventario de arbolado está en curso.` : cv? 'Este ámbito no tiene colonias con frente prioritario ni con cepas vacantes registradas.' : 'Este ámbito no tiene colonias con frente prioritario.');
+  if(!items.length) return iniVacio(ul, filtroEsp? `Ninguna colonia de este ámbito tiene frentes ${cv? '' : 'prioritarios '}con ${espLista()} en el inventario de arbolado.` : cv? 'Este ámbito no tiene colonias con frente prioritario ni con cepas vacantes registradas.' : 'Este ámbito no tiene colonias con frente prioritario.');
   items.slice(0,iniN).forEach(([i,s,c],k)=>{
     const [v,sm] = ord==='pob'? [fmt.format(c.pob||0)+' hab.', `${kmFull(s.kmp)} de frente prioritario`]
       : cv? [cepasK(s.cv, s.cvt), `${kmFull(s.kmp)} de frente prioritario`]
@@ -1792,7 +1791,7 @@ function filasAvenidas(ul, q, cepas=false){
     : `${fmt.format(total)} avenida${total===1?'':'s'}${q?'':' con km prioritarios'}`;
   if (cepas) iniNota('Vialidades primarias a cargo del Gobierno Central, ordenadas por cepas vacantes del inventario de arbolado en sus tramos prioritarios (Muy Alta, Alta y Media): las de sus frentes de manzana y las del camellón. Ahí se puede plantar directo. Selecciona una avenida para consultarla.', cepasDet('la avenida', 'tramos') + ' ' + cepasNota('una avenida'));
   else iniNota('Vialidades primarias a cargo del Gobierno Central, ordenadas por kilómetros prioritarios (Muy Alta, Alta y Media) medidos sobre el eje. Selecciona una avenida para consultarla.');
-  if (!total) return iniVacio(ul, q? `Sin coincidencias ${en}.` : filtroEsp? `Ninguna avenida de este ámbito tiene tramos ${cepas? '' : 'prioritarios '}con ${espLista()} inventariados hasta ahora. El inventario de arbolado está en curso.` : `Este ámbito no tiene avenidas con kilómetros prioritarios (Muy Alta, Alta o Media)${cepas? ' ni con cepas vacantes registradas' : ''}.`);
+  if (!total) return iniVacio(ul, q? `Sin coincidencias ${en}.` : filtroEsp? `Ninguna avenida de este ámbito tiene tramos ${cepas? '' : 'prioritarios '}con ${espLista()} en el inventario de arbolado.` : `Este ámbito no tiene avenidas con kilómetros prioritarios (Muy Alta, Alta o Media)${cepas? ' ni con cepas vacantes registradas' : ''}.`);
   items.slice(0,iniN).forEach(([a,s],k)=>{ const ms=[...s.muns];
     const li = iniFila(k+1, VPC.nomenclat[a], [redesTxt(s.nombres), sel===null? ms.slice(0,2).map(m=>META.munNames[m]).join(', ')+(ms.length>2?' +'+(ms.length-2):'') : ''].filter(Boolean).join(' · '),
       cepas? cepasK(s.cv, s.cvt) : kmFull(s.kmp), cepas? `${kmFull(s.kmp)} prioritarios · ${s.recsp.size} de ${s.recs.size} tramos` : `${s.recsp.size} de ${s.recs.size} tramos son prioritarios`, ()=>pickAvenida(a));
@@ -2143,7 +2142,7 @@ const NOTAS_COMUNES = [
   'De lo prioritario se reportan los kilómetros de frente sin arbolado y los que además tienen banqueta. «Sin arbolado» es la clase del modelo; «con banqueta» es el registro de INEGI 2020 y no garantiza espacio de plantación.',
   'El Índice de Desarrollo Social y la población en pobreza corresponden a la unidad territorial de EVALÚA CDMX en la que se ubica la colonia, no a la colonia; no deben sumarse entre colonias.'
 ];
-const FUENTES = 'Fuentes: INEGI, Características del Entorno Urbano 2020 (frentes de manzana); SEDEMA, modelo de priorización de frentes de manzana, Sistema de Información Ambiental (noviembre de 2025); SEDEMA, capa de vialidades primarias priorizadas para reforestación (agosto de 2026); EVALÚA CDMX, Índice de Desarrollo Social por unidad territorial; CONAPO, índice de marginación urbana 2020 (criterio de rezago social del modelo vigente); catálogo de colonias SEDEMA-SIA.' + (INV? ` Espacios para plantar (cepas vacantes, tocones y árboles muertos): ${INV.fuente}, en curso; corte: ${INV.corte}.` : '');
+const FUENTES = 'Fuentes: INEGI, Características del Entorno Urbano 2020 (frentes de manzana); SEDEMA, modelo de priorización de frentes de manzana, Sistema de Información Ambiental (noviembre de 2025); SEDEMA, capa de vialidades primarias priorizadas para reforestación (agosto de 2026); EVALÚA CDMX, Índice de Desarrollo Social por unidad territorial; CONAPO, índice de marginación urbana 2020 (criterio de rezago social del modelo vigente); catálogo de colonias SEDEMA-SIA.' + (INV? ` Espacios para plantar (cepas vacantes, tocones y árboles muertos): ${INV.fuente}; corte: ${INV.corte}.` : '');
 const DIC = {
   frentes: { titulo:'Frente por frente', contenido:'Un renglón por frente de manzana con prioridad Muy Alta, Alta o Media a cargo de la alcaldía.',
     cols:[10,11,30,16,13,28,28,7,16,18,26,14,18,20,11,20,11,11],
@@ -2385,7 +2384,7 @@ function espCampos(que){ const d = INV.dist, dv = INV.vp.dist;
     ['arboles_muertos', `Árboles muertos del inventario de arbolado ${donde}. Requieren sustitución.`, 'Entero']]; }
 // renglón del diccionario: fuente, corte y regla de asignación, o por qué no vienen las columnas
 const espFilaDic = esp => [ESP_FILA, esp.ok
-  ? `Columnas cepas_vacantes, tocones y arboles_muertos. Fuente: Inventario de arbolado de la Ciudad de México, CIGA-UNAM y SEDEMA; en curso. Corte: ${INV.corte}. Regla de asignación: cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje. Un 0 puede ser un lugar que aún no se ha inventariado.`
+  ? `Columnas cepas_vacantes, tocones y arboles_muertos. Fuente: ${INV.fuente}. Corte: ${INV.corte}. Regla de asignación: cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje. Un 0 puede ser un lugar sin espacios o que no está registrado en el inventario.`
   : esp.unico? 'Esta copia (archivo único) no trae el inventario: sin columnas de espacios' : esp.tarde? `El inventario no llegó en ${ESP_ESPERA/1000} segundos: sin columnas de espacios` : 'No se pudo cargar el inventario: sin columnas de espacios'];
 // aviso en pantalla cuando el archivo salió sin las columnas (solo si sí se entregó)
 function espAvisoDescarga(esp){ const st = $('dl-status'); if (esp.ok || !/^Descargado/.test(st.textContent)) return;
@@ -2486,7 +2485,7 @@ const geoVp = (i, conEsp) => ({ id_tramo:VP.rec[i], prioridad:META.prio[VP.prio[
 const geoConFr = () => respOn.alc && sel!==null, geoConVp = () => respOn.gc && selCol===null;
 // al final, la frase de los espacios para plantar: fuente, corte y regla, o por qué no vienen las propiedades
 const geoEspTxt = esp => !esp? '' : esp.ok
-  ? ` Propiedades cepas_vacantes, tocones y arboles_muertos: Inventario de arbolado de la Ciudad de México, CIGA-UNAM y SEDEMA; en curso, corte: ${INV.corte}. Cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje.`
+  ? ` Propiedades cepas_vacantes, tocones y arboles_muertos: ${INV.fuente}; corte: ${INV.corte}. Cada punto cuenta para el frente de manzana a ${INV.dist} m o menos; en vialidades primarias, también los del camellón (puntos sin frente de manzana) a ${INV.vp.dist} m o menos del eje.`
   : esp.unico? ' Esta copia (archivo único) no trae el inventario: sin propiedades de espacios (cepas_vacantes, tocones, arboles_muertos).'
   : esp.tarde? ` El inventario no llegó en ${ESP_ESPERA/1000} segundos: sin propiedades de espacios (cepas_vacantes, tocones, arboles_muertos).` : ' No se pudo cargar el inventario: sin propiedades de espacios (cepas_vacantes, tocones, arboles_muertos).';
 const ambitoGeoBase = () => selCol!==null? `Colonia ${colNombre(selCol)}, ${META.munNames[sel]}` : selAv!==null? VPC.nomenclat[selAv] + (sel!==null? ', '+META.munNames[sel] : '') : sel!==null? META.munNames[sel] : 'Ciudad de México';
@@ -2620,7 +2619,7 @@ function fichaPDF(kind){
   if (isAlc){ const vs=VPC.summ[META.muns[sel]]; const top=[]; for(const [a,s] of (()=>{ const m=new Map(); for(let i=0;i<NV;i++){ if(VP.mun[i]!==sel) continue; const a=VP.nom[i]; m.set(a,(m.get(a)||0)+(esPrio(VP.prio[i])? VP.len[i]/1000:0)); } return m; })()) top.push([a,s]); top.sort((x,y)=>y[1]-x[1]);
     nota(`Gobierno Central atiende además ${fmt0.format(sum(vs.km))} km de vialidades primarias en la alcaldía, medidos sobre el eje (${fmt0.format(kmPrio(vs))} km prioritarios${hayFiltro()? '; sin filtros' : ''}); no se cuentan arriba. Principales: ${top.slice(0,3).map(t=>VPC.nomenclat[t[0]]).join(', ')}.`); }
   // con el filtro «Espacio», la nota de las fichas de vialidades primarias empieza por decirlo (y el corte del inventario)
-  const espFicha = espVP? `Consulta filtrada: ${espTxtVP()}, en sus frentes o en el camellón; inventario en curso, corte: ${INV.corte}. ` : '';
+  const espFicha = espVP? `Consulta filtrada: ${espTxtVP()}, en sus frentes o en el camellón; inventario de arbolado, corte: ${INV.corte}. ` : '';
   if (isVpAlc){ const fs=META.summ[META.muns[sel]]; nota(`${espFicha}Los kilómetros de esta ficha se miden sobre el eje de la vialidad. ${gcFrenteTxt(sel, null)}. La alcaldía atiende por su parte ${fmt0.format(sum(fs.km))} km de frentes de manzana (${fmt0.format(kmPrio(fs))} km prioritarios); ver ficha de alcaldía.`); }
   if (isVpAv){
     // la frase de la alcaldía elegida va primero: es la consultada y no debe quedar fuera si la nota es larga
@@ -2682,7 +2681,7 @@ function fichaPDF(kind){
     doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...INK);
     const ug = sumPrio(R.km[1]);
     // el filtro de banqueta, si está activo, y el desglose por banqueta de los km prioritarios, siempre
-    const lsU = doc.splitTextToSize(`${hayFiltro()? 'Consulta filtrada: '+filtroTxt()+'. ' : ''}${filtroEsp? 'Inventario en curso, corte: '+INV.corte+'. ' : ''}De lo prioritario a cargo de la alcaldía, ${kmFull(sumPrio(R.sa[0]))} no tienen arbolado.${ug>0? ` Gobierno Central: ${kmFull(ug)} de frente sobre tramos prioritarios de vialidad primaria ${isCol?'de la colonia':'de la alcaldía'}${hayFiltro()? ' (la banqueta no le aplica; el espacio, por su tramo)' : ''}.`:''} ${banqDesgloseTxt(sel, isCol? selCol : null)}`, W-2*M).slice(0,5);
+    const lsU = doc.splitTextToSize(`${hayFiltro()? 'Consulta filtrada: '+filtroTxt()+'. ' : ''}${filtroEsp? 'Inventario de arbolado, corte: '+INV.corte+'. ' : ''}De lo prioritario a cargo de la alcaldía, ${kmFull(sumPrio(R.sa[0]))} no tienen arbolado.${ug>0? ` Gobierno Central: ${kmFull(ug)} de frente sobre tramos prioritarios de vialidad primaria ${isCol?'de la colonia':'de la alcaldía'}${hayFiltro()? ' (la banqueta no le aplica; el espacio, por su tramo)' : ''}.`:''} ${banqDesgloseTxt(sel, isCol? selCol : null)}`, W-2*M).slice(0,5);
     doc.text(lsU, M, y+2, {lineHeightFactor:1.25});
     y += 16 + Math.max(0, lsU.length-3)*4.4; }
   doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(...GRIS);
@@ -3471,7 +3470,7 @@ const REC_PASOS = [
   { sel:'#crumb', panel:true, titulo:'Tu territorio', texto:'Aquí cambias de alcaldía o regresas a toda la ciudad. Cuando eliges una colonia, una calle o una avenida, aparece en esta ruta y la quitas con la ×.' },
   { sel:'.resp-row', panel:true, titulo:'Quién atiende', texto:'En «Atiende», «Alcaldías» muestra las calles y frentes de manzana que planta cada alcaldía, y «Gobierno Central», las vialidades primarias. Puedes marcar las dos.' },
   { sel:'#banq-row', panel:true, si:()=>!isGC(), titulo:'Banqueta: decide qué visitar', texto:'En «Banqueta», «Con» deja los frentes donde INEGI 2020 registra banqueta; ahí se planta directo. «Sin» deja los que no la registran o no tienen dato; no se descartan, requieren reconocimiento en sitio. El mapa, las cifras y las descargas siguen lo que elijas.' },
-  { sel:'#esp-row', panel:true, si:()=>!!INV, titulo:'Espacio: dónde ya hay lugar', texto:'Marca «Cepa vacante», «Tocón» o «Árbol muerto» para dejar solo las calles donde el inventario de arbolado ya registró alguno: ahí ya hubo un árbol. Puedes marcar varios. El inventario está en curso: una calle sin registro puede no haberse revisado todavía.' },
+  { sel:'#esp-row', panel:true, si:()=>!!INV, titulo:'Espacio: dónde ya hay lugar', texto:'Marca «Cepa vacante», «Tocón» o «Árbol muerto» para dejar solo las calles donde el inventario de arbolado ya registró alguno: ahí ya hubo un árbol. Puedes marcar varios. Una calle sin registro puede no tener espacios o no estar en el inventario.' },
   { sel:'.tabs', panel:true, titulo:'Dónde empezar, cifras y descargas', texto:()=> (isGC()
       ? '«Dónde empezar» propone un orden. En «Mostrar» eliges cómo: «Avenidas · más km prioritarios» o «Avenidas · más cepas vacantes», que pone primero las que ya tienen cepas en tramos prioritarios.'
       : '«Dónde empezar» propone un orden. En «Mostrar» eliges cómo: por ejemplo, «Colonias · más km prioritarios» o «Colonias · más cepas vacantes», que pone primero donde ya hay cepas en calles prioritarias.')

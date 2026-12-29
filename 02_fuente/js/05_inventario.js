@@ -1,4 +1,4 @@
-// Espacios para plantar: cepas vacantes, tocones y árboles muertos del inventario de arbolado (CIGA-UNAM y SEDEMA).
+// Espacios para plantar: cepas vacantes, tocones y árboles muertos del inventario de arbolado (CIGA-UNAM).
 // Es una capa de oportunidad ENCIMA del modelo: no cambia ninguna prioridad, cifra, lista ni descarga. Cada punto trae el frente de
 // manzana más cercano (a 20 m o menos), del que toma calle, colonia, alcaldía y prioridad para su ficha.
 // Aparte, el filtro «Espacio» (07_leyenda_y_capas.js, filtroEsp en 03_estado.js) sí acota cifras, listas y descargas cuando la persona lo
@@ -8,7 +8,7 @@
 // a cargo del Gobierno Central o en el camellón; los puntos del camellón traen en su archivo la parte de vialidad (p.vp) para su ficha.
 // Datos en datos/inventario/ (03_procesamiento_datos/9_inventario_espacios.py): un archivo por alcaldía que se pide al acercar el mapa
 // (desde INV_Z; en modo ligero, desde INV_Z_LIGERO) y solo de las alcaldías a la vista, como las manzanas del fondo propio.
-// window.SIA_INVENTARIO (config.js) trae la huella de cada archivo, el corte, los puntos por tipo y el avance del inventario por alcaldía.
+// window.SIA_INVENTARIO (config.js) trae la huella de cada archivo, el corte, los puntos por tipo y los registros del inventario por alcaldía («avance»).
 // El archivo único no lo trae: allí la sección del panel de capas lo dice. Si config.js lo trae con otra forma (B5-01), la herramienta
 // abre igual, sin inventario, y lo dice.
 const esObj = x => !!x && typeof x==='object' && !Array.isArray(x), tres = x => Array.isArray(x) && x.length===3 && x.every(Number.isFinite);
@@ -43,8 +43,8 @@ async function invLeer(cve){ const n = 'inv_' + cve + '.bin', v = INV.v[n]; if (
     P[i] = {lon:x/INV_ESCALA, lat:y/INV_ESCALA, t, fr:fr-1, pre, uga, num, a:cve, vp: vp>=0 && vp<NV? vp : -1}; }
   if (rv.pos()!==b.length) throw new Error(n + ': sobran bytes');
   return P; }
-// clave del inventario (AAA-000-0000): las letras vienen como número en base 26
-const invClave = p => String.fromCharCode(65+Math.floor(p.pre/676), 65+Math.floor(p.pre/26)%26, 65+p.pre%26) + '-' + String(p.uga).padStart(3,'0') + '-' + String(p.num).padStart(4,'0');
+// clave del inventario (AAA-000-00000): las letras vienen como número en base 26
+const invClave = p => String.fromCharCode(65+Math.floor(p.pre/676), 65+Math.floor(p.pre/26)%26, 65+p.pre%26) + '-' + String(p.uga).padStart(3,'0') + '-' + String(p.num).padStart(5,'0');
 // aviso de una falla: por la conexión o por el archivo (dañado o no entregado), con «Reintentar» (B5-02)
 function invAviso(e){ const n = $('inv-falla'); if (!n) return; n.hidden = false;
   if (e && e.sesion){ avisoSesion(n); return; }
@@ -107,14 +107,13 @@ function invHtml(p, compact){ const ti = INV_TIPOS[p.t], fr = p.fr, hay = fr>=0 
     <dt>Coordenadas</dt><dd>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</dd></dl>
     <div class="cardnote">${INV.fuente}, corte: ${INV.corte}. Confirma en sitio antes de plantar: el inventario se hizo con imágenes de calle.</div>
     ${fieldActs(p.lat, p.lon)}`; }
-// ---------- sección del panel de capas: casillas, conteos y avance del inventario ----------
+// ---------- sección del panel de capas: casillas, conteos y registros del inventario ----------
 function invNota(){ if (!INV) return; const cve = sel!==null? META.muns[sel] : null, todas = Object.values(INV.n);
   const n = cve? (INV.n[cve] || [0,0,0]) : [0,1,2].map(t=> todas.reduce((s,a)=>s+a[t], 0));
   INV_TIPOS.forEach((_, k)=>{ const e = $('inv-n'+k); if (e) e.textContent = fmt.format(n[k]); });
-  const av = Object.entries(INV.avance).sort((a,b)=>a[1]-b[1]), nom = c=> META.munNames[munIndex[c]];
   $('inv-avance').textContent = cve
-    ? `En esta alcaldía van ${fmt.format(INV.avance[cve]||0)} registros del inventario (árboles, cepas, tocones y árboles muertos).`
-    : `En toda la ciudad van ${fmt.format(av.reduce((s,a)=>s+a[1], 0))} registros del inventario. El avance es desigual: de ${fmt.format(av[0][1])} en ${nom(av[0][0])} a ${fmt.format(av[av.length-1][1])} en ${nom(av[av.length-1][0])}.`; }
+    ? `En esta alcaldía hay ${fmt.format(INV.avance[cve]||0)} registros del inventario (árboles, cepas, tocones y árboles muertos).`
+    : `En toda la ciudad hay ${fmt.format(Object.values(INV.avance).reduce((s,a)=>s+a, 0))} registros del inventario (árboles, cepas, tocones y árboles muertos).`; }
 function invReinicia(){ for (let t=0;t<3;t++) invOn[t] = true; document.querySelectorAll('#inv-sec input[data-inv]').forEach(c=>{ c.checked = true; }); }
 if (!INV){ const s = $('inv-sec'); if (s){ s.querySelectorAll('.inv-casillas, #inv-nota, #inv-zoom').forEach(e=>{ e.hidden = true; });
   $('inv-avance').textContent = window.SIA_DATOS? 'Los espacios para plantar no están disponibles en esta copia de la herramienta. Avisa al Sistema de Información Ambiental.'
@@ -154,12 +153,12 @@ function espCargar(){ if (!INV) return Promise.reject(new Error('Esta copia no t
   if (!ESP_P) ESP_P = Promise.all([espLeer(), espLeerVP()]).then(([d, v])=>{ ESP_FR = d.A; ESP_CV = d.CV; ESP_FRN = d.C; ESP_VP = v.A; ESP_VPN = v.C; return d; }, e=>{ ESP_P = null; throw e; });
   return ESP_P; }
 // lo que declaran el Excel, el GeoJSON y el KML cuando el filtro está activo
-const espNota = ()=> `Solo frentes con al menos un punto de ${espLista()} a ${INV.dist} m o menos, según el ${INV.fuente}, corte: ${INV.corte}. El inventario está en curso: un frente sin puntos puede no haberse inventariado aún.`;
+const espNota = ()=> `Solo frentes con al menos un punto de ${espLista()} a ${INV.dist} m o menos, según el ${INV.fuente}, corte: ${INV.corte}. Un frente sin puntos puede no tener espacios o no estar registrado en el inventario.`;
 // lo mismo para las vialidades primarias (Excel de tramos y de avenidas, GeoJSON, KML, fichas y Resumen del Gobierno Central)
-const espNotaVP = ()=> `Solo tramos de vialidad primaria con al menos un punto de ${espLista()}: en sus frentes de manzana a cargo del Gobierno Central (a ${INV.dist} m o menos) o en el camellón (puntos sin frente de manzana a ${INV.vp.dist} m o menos del eje del tramo), según el ${INV.fuente}, corte: ${INV.corte}. El inventario está en curso: un tramo sin puntos puede no haberse inventariado aún.`;
+const espNotaVP = ()=> `Solo tramos de vialidad primaria con al menos un punto de ${espLista()}: en sus frentes de manzana a cargo del Gobierno Central (a ${INV.dist} m o menos) o en el camellón (puntos sin frente de manzana a ${INV.vp.dist} m o menos del eje del tramo), según el ${INV.fuente}, corte: ${INV.corte}. Un tramo sin puntos puede no tener espacios o no estar registrado en el inventario.`;
 // ficha de una parte de vialidad primaria: cuántos espacios para plantar cuentan para ella (null mientras no llega el archivo)
 const espVpTxt = i => { if (!ESP_VPN) return null; const c = [0,1,2].map(t=> ESP_VPN[3*i+t]);
-  return !c.some(Boolean)? `Ninguno registrado hasta ${INV.corte} (inventario en curso)`
+  return !c.some(Boolean)? `Ninguno registrado en el inventario (corte: ${INV.corte})`
     : c.map((v, t)=> fmt.format(v) + ' ' + (v===1? INV_TIPOS[t].n : INV_TIPOS[t].pl).toLowerCase()).join(' · ') + ` · en sus frentes y en el camellón; corte: ${INV.corte}`; };
 // al abrir la ficha de un tramo sin el archivo, se pide y el renglón se completa al llegar (la ficha no se vuelve a armar: no pierde el foco)
 function espFichaVP(i){ if (!INV || ESP_VPN) return;

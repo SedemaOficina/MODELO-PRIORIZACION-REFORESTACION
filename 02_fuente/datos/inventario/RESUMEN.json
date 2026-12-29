@@ -1,11 +1,11 @@
 {
  "nota": "Lo escribe 03_procesamiento_datos/9_inventario_espacios.py. Cifras de control que revisa verificar_datos.py; construir.py publica corte y avance.",
- "fuente": "Inventario de arbolado de la Ciudad de México (CIGA-UNAM y SEDEMA)",
- "corte": "septiembre de 2026",
+ "fuente": "Inventario de arbolado de la Ciudad de México (CIGA-UNAM © 2026)",
+ "corte": "1 de diciembre de 2026",
  "insumo": {
-  "archivo": "arbolado_cdmx_sep.csv",
-  "sha256": "dc95105af9835ae17f2394405d945b4cbab00bcc24b4b30a1a81ad5ca1dcde94",
-  "bytes": 365775416
+  "archivo": "total.gpkg.zip",
+  "sha256": "edd465a52cb5de18d849cfc7c81bfd91fc8ffe151bcd71c5a26cba452d3858ba",
+  "bytes": 323222435
  },
  "frentes_sha256": "af8a08ffa0636cd3347cd9f29521d6c208ebfb7d88390f99b0f2ff5246650539",
  "vp_sha256": "6aa2e6be254b27e10935cb148549ed26ca0ff40e40a785f77b4aac9897f57587",
@@ -18,237 +18,237 @@
   "Árbol muerto"
  ],
  "registros_por_tipo": {
-  "Cepa Vacante": 39276,
-  "Tocón": 14077,
-  "Árbol": 961318,
-  "Árbol Muerto": 9545
+  "Cepa Vacante": 73714,
+  "Tocón": 28746,
+  "Árbol": 1639606,
+  "Árbol Muerto": 11804
  },
  "puntos_por_tipo": [
-  39276,
-  14077,
-  9545
+  73714,
+  28746,
+  11804
  ],
- "sin_frente": 5597,
+ "sin_frente": 2595,
  "frentes_con_espacio": {
   "archivo": "espacios_frentes.bin",
   "formato": 2,
-  "frentes": 29090,
+  "frentes": 56522,
   "por_tipo": [
-   19398,
-   9261,
-   6625
+   39247,
+   20312,
+   9273
   ],
-  "frentes_alcaldia": 26563,
+  "frentes_alcaldia": 51049,
   "alcaldia_por_tipo": [
-   17785,
-   8368,
-   6043
+   35613,
+   18118,
+   8368
   ],
   "puntos_por_tipo": [
-   36191,
-   12653,
-   8457
+   72742,
+   27744,
+   11183
   ],
   "puntos_alcaldia_por_tipo": [
-   32219,
-   11171,
-   7536
+   63975,
+   24136,
+   9945
   ]
  },
  "vialidades_con_espacio": {
   "archivo": "espacios_vp.bin",
   "formato": 1,
   "distancia_camellon_m": 25.0,
-  "partes": 1775,
+  "partes": 3805,
   "por_tipo": [
-   1202,
-   803,
-   538
+   2632,
+   1930,
+   912
   ],
   "puntos_por_tipo": [
-   4261,
-   1621,
-   1071
+   9301,
+   3991,
+   1487
   ],
   "puntos_por_frente": [
-   3972,
-   1482,
-   921
+   8767,
+   3608,
+   1238
   ],
   "puntos_camellon": [
-   289,
-   139,
-   150
+   534,
+   383,
+   249
   ],
-  "sin_frente_recuperados": 578,
+  "sin_frente_recuperados": 1166,
   "puntos_gc_sin_parte": 0
  },
  "claves_repetidas": 0,
  "distancia_m": {
-  "mediana": 2.4,
-  "p75": 4.3,
-  "p90": 7.29
+  "mediana": 2.46,
+  "p75": 4.35,
+  "p90": 7.23
  },
  "por_alcaldia": {
   "002": {
    "nombre": "Azcapotzalco",
-   "registros": 70001,
+   "registros": 88181,
    "puntos": [
-    2393,
-    1084,
-    750
+    3321,
+    1586,
+    523
    ],
-   "sin_frente": 589
+   "sin_frente": 78
   },
   "003": {
    "nombre": "Coyoacán",
-   "registros": 99710,
+   "registros": 122424,
    "puntos": [
-    1924,
-    1146,
-    885
+    2664,
+    1870,
+    618
    ],
-   "sin_frente": 68
+   "sin_frente": 116
   },
   "004": {
    "nombre": "Cuajimalpa de Morelos",
-   "registros": 27223,
+   "registros": 40725,
    "puntos": [
-    916,
-    345,
-    318
+    1160,
+    628,
+    192
    ],
-   "sin_frente": 406
+   "sin_frente": 118
   },
   "005": {
    "nombre": "Gustavo A. Madero",
-   "registros": 134343,
+   "registros": 239031,
    "puntos": [
-    6046,
-    2298,
-    1637
+    12670,
+    5162,
+    1905
    ],
-   "sin_frente": 1218
+   "sin_frente": 527
   },
   "006": {
    "nombre": "Iztacalco",
-   "registros": 45504,
+   "registros": 58868,
    "puntos": [
-    504,
-    138,
-    187
+    1840,
+    716,
+    379
    ],
-   "sin_frente": 24
+   "sin_frente": 50
   },
   "007": {
    "nombre": "Iztapalapa",
-   "registros": 145086,
+   "registros": 270700,
    "puntos": [
-    9481,
-    2526,
-    1728
+    20501,
+    5651,
+    2287
    ],
-   "sin_frente": 1054
+   "sin_frente": 265
   },
   "008": {
    "nombre": "La Magdalena Contreras",
-   "registros": 13698,
+   "registros": 19373,
    "puntos": [
-    320,
-    222,
-    71
+    632,
+    390,
+    52
    ],
-   "sin_frente": 5
+   "sin_frente": 10
   },
   "009": {
    "nombre": "Milpa Alta",
-   "registros": 15339,
+   "registros": 19773,
    "puntos": [
-    473,
-    188,
+    638,
+    320,
     254
    ],
-   "sin_frente": 177
+   "sin_frente": 184
   },
   "010": {
    "nombre": "Álvaro Obregón",
-   "registros": 63987,
+   "registros": 116092,
    "puntos": [
-    1399,
-    746,
-    645
+    3004,
+    1556,
+    856
    ],
-   "sin_frente": 51
+   "sin_frente": 78
   },
   "011": {
    "nombre": "Tláhuac",
-   "registros": 73774,
+   "registros": 72304,
    "puntos": [
-    8102,
-    1779,
-    1045
+    7434,
+    2253,
+    954
    ],
-   "sin_frente": 1126
+   "sin_frente": 347
   },
   "012": {
    "nombre": "Tlalpan",
-   "registros": 90978,
+   "registros": 156493,
    "puntos": [
-    2084,
-    1103,
-    571
+    4074,
+    2211,
+    642
    ],
-   "sin_frente": 147
+   "sin_frente": 233
   },
   "013": {
    "nombre": "Xochimilco",
-   "registros": 68828,
+   "registros": 87636,
    "puntos": [
-    2659,
-    1233,
-    746
+    3765,
+    1729,
+    645
    ],
-   "sin_frente": 242
+   "sin_frente": 284
   },
   "014": {
    "nombre": "Benito Juárez",
-   "registros": 48492,
+   "registros": 115038,
    "puntos": [
-    776,
-    229,
-    174
+    2232,
+    873,
+    577
    ],
-   "sin_frente": 9
+   "sin_frente": 43
   },
   "015": {
    "nombre": "Cuauhtémoc",
-   "registros": 18198,
+   "registros": 104810,
    "puntos": [
-    288,
-    143,
-    97
+    3191,
+    949,
+    641
    ],
-   "sin_frente": 0
+   "sin_frente": 116
   },
   "016": {
    "nombre": "Miguel Hidalgo",
-   "registros": 101483,
+   "registros": 149345,
    "puntos": [
-    1562,
-    712,
-    337
+    2719,
+    1075,
+    502
    ],
-   "sin_frente": 461
+   "sin_frente": 81
   },
   "017": {
    "nombre": "Venustiano Carranza",
-   "registros": 7572,
+   "registros": 93077,
    "puntos": [
-    349,
-    185,
-    100
+    3869,
+    1777,
+    777
    ],
-   "sin_frente": 20
+   "sin_frente": 65
   }
  }
 }
