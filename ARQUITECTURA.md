@@ -2,7 +2,7 @@
 
 Guía para quien mantenga la herramienta o la instale en el SIA: dónde está cada cosa, cómo se arma, cómo viajan los datos y cómo hacer los cambios más comunes. Para el uso diario del repositorio, ver `README.md`.
 
-**Corresponde a la versión 1.1.2 (29 de diciembre de 2026).** Los tamaños y conteos no se repiten aquí: `construir.py` los mide en cada construcción y los deja en `05_documentacion/cifras_de_la_construccion.md`.
+**Corresponde a la versión 1.1.3 (29 de diciembre de 2026).** Los tamaños y conteos no se repiten aquí: `construir.py` los mide en cada construcción y los deja en `05_documentacion/cifras_de_la_construccion.md`.
 
 ## 1. En una frase
 
@@ -194,7 +194,7 @@ Cómo se generan: `03_procesamiento_datos/LEEME.md` (el inventario, paso 9).
 | Geolocalización | API del navegador | Requiere HTTPS; la posición no sale del teléfono |
 | Mapa de fondo de calles (opcional) | Propio, alojado con el sitio (`datos/fondo/`): manzanas del Catastro de la CDMX, parques y jardines del Inventario de Áreas Verdes 2017 de SEDEMA, ANP y AVA oficiales y cuerpos de agua de SEDEMA | Lo genera `03_procesamiento_datos/6_fondo.py` (1.6 MB en total). Es el fondo con que abre la herramienta (`FONDO_INICIAL`): de lejos solo pide `fondo_base.bin` (143 KB, que también guarda el proceso de servicio para abrir sin conexión); las manzanas, por alcaldía, desde el zoom 13. No está en el archivo único, que abre sin fondo |
 | Mapa de fondo satelital (opcional) | Sin clave (vigente): Esri World Imagery con la capa de nombres de vías `Reference/World_Transportation` encima, ambas de `services.arcgisonline.com`. Con clave: Esri World Imagery con nombres, `static-map-tiles-api.arcgis.com` (ArcGIS Location Platform, 2 millones de teselas gratis al mes) | La clave se da con `SIA_ESRI_KEY` o en `02_fuente/claves.local.json` (ver sección 9). El uso sin clave queda pendiente de regularizar con una cuenta de Esri. Atribución obligatoria. Solo se pide si el usuario lo enciende |
-| Inventario de arbolado (capa «Espacios para plantar») | CIGA-UNAM © 2026, corte: 1 de diciembre de 2026. Se lee del GeoPackage de «Guardianes de árboles» (`INVENTARIO_ARBOLADO`) sin copiarlo; solo se publican cepas vacantes, tocones y árboles muertos. Pendiente de análisis: tomarlo de una sola fuente en PostGIS/GeoServer del SIA, al construir |
+| Inventario de arbolado (capa «Espacios para plantar») | CIGA-UNAM © 2026, corte: 11 de diciembre de 2026. Se lee del GeoPackage de «Guardianes de árboles» (`INVENTARIO_ARBOLADO`) sin copiarlo; solo se publican cepas vacantes, tocones y árboles muertos. Pendiente de análisis: tomarlo de una sola fuente en PostGIS/GeoServer del SIA, al construir |
 
 Las fallas y los límites conocidos de cada componente ajeno (librerías, navegadores, herramientas de prueba y servidor del SIA), con el rodeo que usa la herramienta y qué revisar al actualizarlo, están en `05_documentacion/componentes_compartidos.md`.
 

@@ -86,7 +86,7 @@ Grados decimales (longitud, latitud, WGS 84) multiplicados por `Q = 100000` y re
 
 ## 6 bis. `datos/inventario/` · espacios para plantar (inventario de arbolado)
 
-Cepas vacantes, tocones y árboles muertos del inventario de arbolado urbano del CIGA-UNAM (© 2026; corte: 1 de diciembre de 2026, también en `config.js`, `window.SIA_INVENTARIO.corte`). Los árboles vivos no se publican. La capa no interviene en ninguna cifra del modelo: es una capa de oportunidad encima de él. Los genera `03_procesamiento_datos/9_inventario_espacios.py` y dependen de `data.bin` y `vp.bin`: si cambian los frentes o las vialidades hay que volver a generarlos (la construcción se detiene si no coinciden).
+Cepas vacantes, tocones y árboles muertos del inventario de arbolado urbano del CIGA-UNAM (© 2026; corte: 11 de diciembre de 2026, también en `config.js`, `window.SIA_INVENTARIO.corte`). Los árboles vivos no se publican. La capa no interviene en ninguna cifra del modelo: es una capa de oportunidad encima de él. Los genera `03_procesamiento_datos/9_inventario_espacios.py` y dependen de `data.bin` y `vp.bin`: si cambian los frentes o las vialidades hay que volver a generarlos (la construcción se detiene si no coinciden).
 
 | Archivo | Contenido | Formato vigente |
 |---|---|---|
@@ -158,7 +158,7 @@ Un lector (o un generador) está bien si reproduce estas cifras. En el repositor
 
 ### Pendiente: un solo inventario de arbolado para todo el SIA
 
-Este proyecto lleva su propia copia procesada (los archivos de arriba), generada desde el GeoPackage del CIGA-UNAM (corte: 1 de diciembre de 2026) que también usa «Guardianes de árboles». La propuesta para el SIA es:
+Este proyecto lleva su propia copia procesada (los archivos de arriba), generada desde el GeoPackage del CIGA-UNAM (corte: 11 de diciembre de 2026) que también usa «Guardianes de árboles». La propuesta para el SIA es:
 
 1. Cargarlo **una sola vez** en PostGIS del SIA, en un esquema compartido entre proyectos (como `territorio`), y publicarlo en su GeoServer.
 2. Que cada proyecto que lo usa (este y «Guardianes de árboles») lo **tome de ahí al construir el sitio** (por WFS o GeoPackage), no en vivo: así la herramienta sigue rápida, funciona sin conexión y no depende de que el GeoServer responda en cada consulta.

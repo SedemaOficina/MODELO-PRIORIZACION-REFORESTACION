@@ -72,12 +72,12 @@ Un frente pasa a Gobierno Central si corre paralelo (30° o menos) a una vialida
 
 ## Espacios para plantar: actualizar el inventario de arbolado
 
-Vigente: corte del 1 de diciembre de 2026 (CIGA-UNAM © 2026; 1,753,870 registros). Cuando llegue una entrega nueva:
+Vigente: corte del 11 de diciembre de 2026 (CIGA-UNAM © 2026; 1,753,870 registros). Cuando llegue una entrega nueva:
 
 **Antes de actualizar:** proponer al SIA tenerlo en un solo lugar (PostGIS y GeoServer del SIA) y que cada proyecto lo tome de ahí al construir, en lugar de copiarlo en cada uno. Está explicado en `08_entrega_sia/CONTRATO_DE_DATOS.md` (sección 6 bis, «Pendiente: un solo inventario de arbolado para todo el SIA»). Si el SIA todavía no lo tiene publicado, se actualiza como sigue.
 
 1. Reemplazar `total.gpkg.zip` con el mismo nombre en `adopta-un-arbol/00_insumos/arbolado/`, o indicar la ruta del `.gpkg` o de su `.zip` (PowerShell: `$env:INVENTARIO_ARBOLADO = "…"`).
-2. Indicar el corte nuevo, que se muestra en la herramienta: `INVENTARIO_CORTE` (por ejemplo `15 de marzo de 2027`); si no se da, queda `1 de diciembre de 2026` (constante `CORTE` del script).
+2. Indicar el corte nuevo, que se muestra en la herramienta: `INVENTARIO_CORTE` (por ejemplo `15 de marzo de 2027`); si no se da, queda `11 de diciembre de 2026` (constante `CORTE` del script).
 3. `python 03_procesamiento_datos/9_inventario_espacios.py` (unos 30 s): imprime puntos por tipo y por alcaldía, los que quedaron sin frente a 20 m y la distancia típica, y reescribe `02_fuente/datos/inventario/`.
 4. `python 03_procesamiento_datos/verificar_datos.py`, `python 02_fuente/construir.py` y `node 04_pruebas/correr_todas.js` (la prueba `prueba_inventario_espacios.js` recuenta desde el GeoPackage si está en el equipo).
 

@@ -1,7 +1,7 @@
 {
  "nota": "Lo escribe 03_procesamiento_datos/9_inventario_espacios.py. Cifras de control que revisa verificar_datos.py; construir.py publica corte y avance.",
  "fuente": "Inventario de arbolado de la Ciudad de México (CIGA-UNAM © 2026)",
- "corte": "1 de diciembre de 2026",
+ "corte": "11 de diciembre de 2026",
  "insumo": {
   "archivo": "total.gpkg.zip",
   "sha256": "edd465a52cb5de18d849cfc7c81bfd91fc8ffe151bcd71c5a26cba452d3858ba",
