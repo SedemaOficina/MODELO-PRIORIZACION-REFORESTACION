@@ -26,6 +26,16 @@ def suma(ruta):
         for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
     return h.hexdigest()
 
+def vacia(carpeta):
+    """Quita del clon todos los ARCHIVOS (salvo .git/) y deja las carpetas: en la carpeta de OneDrive una carpeta puede quedar
+    retenida (Acceso denegado) y Git no guarda carpetas vacías, así que basta con los archivos. Las vacías se quitan si se puede."""
+    for d, subs, archivos in os.walk(carpeta, topdown=False):
+        if os.path.relpath(d, carpeta).split(os.sep)[0] == '.git': continue
+        for a in archivos: os.remove(os.path.join(d, a))
+        if d != carpeta:
+            try: os.rmdir(d)
+            except OSError: pass
+
 def git(*args, salida=False):
     p = subprocess.run(['git', '-C', CLON] + list(args), capture_output=True, text=True, encoding='utf-8')
     if p.returncode: sys.exit('ERROR: git %s\n%s' % (' '.join(args), p.stderr.strip()))
@@ -55,11 +65,9 @@ try:
         subprocess.run(['git', 'clone', '-q', REMOTO, CLON], check=True)
     if subprocess.run(['git', '-C', CLON, 'rev-parse', '--verify', '-q', 'HEAD'], capture_output=True).returncode:
         git('symbolic-ref', 'HEAD', 'refs/heads/main')   # repositorio vacío: la primera entrega va en «main»
-    for a in os.listdir(CLON):
-        if a != '.git':
-            p = os.path.join(CLON, a); shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+    vacia(CLON)
     for a in os.listdir(raiz):
-        o = os.path.join(raiz, a); shutil.copytree(o, os.path.join(CLON, a)) if os.path.isdir(o) else shutil.copy2(o, CLON)
+        o = os.path.join(raiz, a); shutil.copytree(o, os.path.join(CLON, a), dirs_exist_ok=True) if os.path.isdir(o) else shutil.copy2(o, CLON)
     # 3. sin conversión de fines de línea
     open(os.path.join(CLON, '.gitattributes'), 'w', encoding='utf-8', newline='\n').write('* -text\n')
 
